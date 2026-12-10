@@ -7,7 +7,7 @@ export { fetchClosedApps, checkAppOpen, SOL_URL, fetchClosedAppsDetail, peekClos
 export { retryDelayMs, jstDay } from './openCache.js';
 export { hasStoredStudent } from './storedStudent.js';
 export { pushEvents, flushEvents, toEventRows, getSentMark, setSentMark, clearSentMark, cleanMissType, cleanMissAnswer } from './events.js';
-export { fetchMyProgress, dueFromRows, fetchMyActivity, streakDays, totalsBetween, fetchMySkillTotals, weeklyTrend, weekStart, fetchMyTests, testTrend, testModes, fetchMyTestDetail, } from './pull.js';
+export { fetchMyProgress, dueFromRows, fetchMyActivity, streakDays, totalsBetween, fetchMySkillTotals, weeklyTrend, weekStart, fetchMyTests, testTrend, testModes, fetchMyTestDetail, isMasteredRow, } from './pull.js';
 export { isSchoolTime, currentPlayMode, needsPlayModeAsk, setPlayMode, forceSolo, pairChecker, subscribePlayMode, PLAY_MODE_WINDOW_MS, } from './playMode.js';
 export { isTrial, endTrial, hashHasTrial, trialBlockedByStudent } from './trialMode.js';
 export { getPortalConfig, loadPortalConfig, subscribePortalConfig, isPortalConfigUnavailable, trialAllows, trialHit, fetchTrialApps, buildTrialUrl, SOL_TRIAL_URL, } from './portalConfig.js';

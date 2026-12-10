@@ -23,6 +23,7 @@ import { getDeviceKey } from './device.js';
 import { getStudent, subscribeStudent } from './student.js';
 import { flushEvents, clearSentMark } from './events.js';
 import { isTrial } from './trialMode.js';
+import { effectivePerfectStreak } from '../review/scheduler.js';
 
 /** 端末内だけで完結する保存。Supabase を設定していないときはこれだけが動く。 */
 export const localAdapter: StateStorage = {
@@ -71,7 +72,9 @@ export function toRows(state: SyncableState) {
     skill_id: skillId,
     attempts: m.attempts,
     corrects: m.corrects,
-    perfect_streak: m.perfectStreak ?? 0,
+    // れんぞくノーミスは、その端末で正解した数を超えない（超える値は、ほかの端末の数を種にした数え方などの
+    // つじつまの合わない値。サーバの perfect_streak >= 5 が「熟達」になってしまうので、送る前にそろえる）
+    perfect_streak: effectivePerfectStreak(m),
     box: state.review?.[skillId]?.box ?? null,
     next_due_ts: state.review?.[skillId]?.nextDueTs ?? null,
     last_ts: state.review?.[skillId]?.lastTs ?? null,

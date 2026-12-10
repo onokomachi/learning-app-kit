@@ -90,3 +90,18 @@ test('createPusher: 何度呼んでも最後の1回だけ送る', async () => {
   assert.equal(calls, 1, '1回だけ送る');
   assert.equal(last.p_rows[0].attempts, 3, '最後の状態を送る');
 });
+
+test('れんぞくノーミスが正解数を超える行は、正解数にそろえて送る', async () => {
+  stubLocalStorage();
+  let body: any = null;
+  (globalThis as any).fetch = async (_u: string, init: any) => {
+    body = JSON.parse(init.body);
+    return { ok: true, status: 200, text: async () => '3' } as any;
+  };
+  await pushSkillState(CFG, [
+    { skill_id: 'a', attempts: 1, corrects: 1, perfect_streak: 5 },
+    { skill_id: 'b', attempts: 10, corrects: 9, perfect_streak: 5 },
+    { skill_id: 'c', attempts: 4, corrects: 2, perfect_streak: 3 },
+  ]);
+  assert.deepEqual(body.p_rows.map((r: any) => r.perfect_streak), [1, 5, 2]);
+});

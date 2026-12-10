@@ -1,6 +1,7 @@
 import { getDeviceKey } from './device.js';
 import { getStudent, subscribeStudent } from './student.js';
 import { isTrial } from './trialMode.js';
+import { effectivePerfectStreak } from '../review/scheduler.js';
 /**
  * 学習記録を学級ポータルへ送る。
  * supabaseUrl / supabaseKey が無ければ何もしない（設定し忘れても壊れない）。
@@ -34,7 +35,8 @@ export async function pushSkillState(config, rows) {
                     skill_id: r.skill_id,
                     attempts: r.attempts,
                     corrects: r.corrects,
-                    perfect_streak: r.perfect_streak ?? 0,
+                    // れんぞくノーミスは、正解した数を超えない（つじつまの合わない値は送らない）
+                    perfect_streak: effectivePerfectStreak({ attempts: r.attempts, corrects: r.corrects, perfectStreak: r.perfect_streak }),
                     box: r.box ?? null,
                     next_due_ts: r.next_due_ts ?? null,
                     last_ts: r.last_ts ?? null,

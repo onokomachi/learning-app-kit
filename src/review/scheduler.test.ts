@@ -4,9 +4,12 @@ import {
   DAY_MS,
   DEFAULT_INTERVALS_DAYS,
   daysUntilDue,
+  effectivePerfectStreak,
   getDueSkills,
   inferInitialState,
   isDue,
+  isMastered,
+  MASTERY_STREAK,
   scheduleAfterResult,
 } from './scheduler.js';
 
@@ -73,4 +76,37 @@ test('inferInitialState: 習熟度から箱を推定し、lastTs から次回を
   // lastTs が不明（0）なら now を基準にする
   const unknown = inferInitialState({ attempts: 1, corrects: 1 }, 0, { now: T0 });
   assert.equal(unknown.lastTs, T0);
+});
+
+/* ---------- 熟達（5問れんぞくノーミス）の数え方 ---------- */
+
+test('effectivePerfectStreak: れんぞくノーミスは、正解した数・解いた数を超えない', () => {
+  // 1問しか解いていないのに 5 ＝ ほかの端末の数を種にした記録など。1問ぶんの 1 にそろえる
+  assert.equal(effectivePerfectStreak({ attempts: 1, corrects: 1, perfectStreak: 5 }), 1);
+  assert.equal(effectivePerfectStreak({ attempts: 4, corrects: 4, perfectStreak: 5 }), 4);
+  // まちがいがあれば正解数が上限（3問正解・5と書いてある）
+  assert.equal(effectivePerfectStreak({ attempts: 5, corrects: 3, perfectStreak: 5 }), 3);
+  // つじつまの合う記録は そのまま
+  assert.equal(effectivePerfectStreak({ attempts: 30, corrects: 28, perfectStreak: 5 }), 5);
+  assert.equal(effectivePerfectStreak({ attempts: 6, corrects: 5, perfectStreak: 2 }), 2);
+  // 無い・壊れている・負の数は 0
+  assert.equal(effectivePerfectStreak(undefined), 0);
+  assert.equal(effectivePerfectStreak({ attempts: 3, corrects: 3 }), 0);
+  assert.equal(effectivePerfectStreak({ attempts: 3, corrects: 3, perfectStreak: -2 }), 0);
+  assert.equal(effectivePerfectStreak({ attempts: 3, corrects: 3, perfectStreak: Number.NaN }), 0);
+});
+
+test('isMastered: 1問〜4問で「熟達」にならない（5問れんぞくノーミスが要る）', () => {
+  for (let n = 1; n <= 4; n++) {
+    assert.equal(isMastered({ attempts: n, corrects: n, perfectStreak: 5 }), false, `${n}問で熟達にならない`);
+  }
+  assert.equal(isMastered({ attempts: 5, corrects: 5, perfectStreak: 5 }), true);
+  assert.equal(isMastered({ attempts: 40, corrects: 31, perfectStreak: 5 }), true);
+  assert.equal(isMastered({ attempts: 40, corrects: 31, perfectStreak: 4 }), false);
+  assert.equal(MASTERY_STREAK, 5);
+});
+
+test('inferInitialState: つじつまの合わない 5 では box 2（熟達あつかい）にしない', () => {
+  const bogus = inferInitialState({ attempts: 1, corrects: 1, perfectStreak: 5 }, T0);
+  assert.equal(bogus.box, 1, '1問正解（正答率100%）の箱。熟達の箱 2 ではない');
 });

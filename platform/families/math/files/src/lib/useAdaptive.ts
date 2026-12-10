@@ -13,5 +13,7 @@ export type { Adaptive };
 
 export function useAdaptive<L extends string>(levelIds: L[], toSkillId?: (levelId: L) => string): Adaptive<L> {
   const getMastery = useProgressStore((s) => s.getMastery);
-  return useAdaptiveLevels(levelIds, getMastery, toSkillId);
+  // 先のレベルを飛ばすのは「5問れんぞくノーミス（熟達）」のレベルだけ。正答率だと、1問正解しただけで飛ばしてしまう
+  const getMasteryStreak = useProgressStore((s) => s.getMasteryStreak);
+  return useAdaptiveLevels(levelIds, getMastery, toSkillId, getMasteryStreak);
 }

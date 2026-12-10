@@ -57,10 +57,26 @@ export interface MasteryLike {
     perfectStreak?: number;
 }
 /**
+ * 熟達 ＝ 5問れんぞくノーミス。PRISM・SOL・SANMON のサーバ（perfect_streak >= 5）も同じ数を見る。
+ * アプリごとの progressStore の MASTERY_STREAK（5）と同じにしておくこと。
+ */
+export declare const MASTERY_STREAK = 5;
+/**
+ * 「ほんとうの」れんぞくノーミス数。
+ *
+ * れんぞく n 問ノーミスなら、その端末の記録では n 問は正解している（n <= corrects <= attempts）。
+ * これを破る値（例: attempts 1・perfectStreak 5）は、ほかの端末の数を種にして数え始めた記録などの
+ * つじつまの合わない値なので、送る前・見せる前・判定する前に、この関数でそろえる。
+ * 子どもの記録は消さない（数を小さくそろえるだけで、端末の保存は書きかえない）。
+ */
+export declare function effectivePerfectStreak(m: MasteryLike | undefined | null): number;
+/** 熟達（5問れんぞくノーミス）に達しているか。つじつまの合わない記録は数えない。 */
+export declare function isMastered(m: MasteryLike | undefined | null): boolean;
+/**
  * スケジュールを持っていなかった既存データ（習熟度だけがある）から、初期状態を推定する。
  * localStorage の version 移行（migrate）で使う。
  *
- * 目安: 5連続ノーミス済み → box 2（7日後）／ 正答率70%以上 → box 1（3日後）／ それ以外 → box 0（翌日）
+ * 目安: 5連続ノーミス済み（つじつまの合う記録だけ）→ box 2（7日後）／ 正答率70%以上 → box 1（3日後）／ それ以外 → box 0（翌日）
  */
 export declare function inferInitialState(m: MasteryLike, lastTs: number, opts?: SchedulerOptions): ReviewState;
 //# sourceMappingURL=scheduler.d.ts.map

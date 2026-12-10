@@ -7,6 +7,7 @@
  * ハブは自分の記録を持っていないので、読む側に回る。
  */
 import type { ResolveConfig } from './student.js';
+import { isMastered } from '../review/scheduler.js';
 
 export interface MySkillRow {
   app_id: string;
@@ -17,6 +18,15 @@ export interface MySkillRow {
   box: number | null;
   next_due_ts: number | null;
   last_ts: number | null;
+}
+
+/**
+ * サーバの1行（端末をまとめた記録）が「熟達（5問れんぞくノーミス）」か。
+ * perfect_streak だけでなく、その行の正解数もあわせて見る（正解が5問に足りない 5 は数えない）。
+ * 画面で「熟達」を数えるときは、perfect_streak >= 5 と直に書かず、これを使う。
+ */
+export function isMasteredRow(r: Pick<MySkillRow, 'attempts' | 'corrects' | 'perfect_streak'>): boolean {
+  return isMastered({ attempts: r.attempts, corrects: r.corrects, perfectStreak: r.perfect_streak });
 }
 
 export type MyProgressResult =

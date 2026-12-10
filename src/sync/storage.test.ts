@@ -267,3 +267,53 @@ test('logs が無いアプリでも壊れない（出来事は送らないだけ
   assert.equal(calls.filter((c) => c.url.endsWith('/sync_events') && c.body.p_app_id === 'no-logs').length, 0);
   assert.equal(calls.filter((c) => c.url.endsWith('/sync_skill_state') && c.body.p_app_id === 'no-logs').length, 1);
 });
+
+test('toRows: れんぞくノーミスが正解数を超える状態は、正解数にそろえて送る（1問で熟達にならない）', () => {
+  const rows = toRows({
+    mastery: {
+      // ほかの端末の数（5）を種にして数え始めた端末の状態（attempts 1・perfectStreak 5）
+      seeded: { attempts: 1, corrects: 1, perfectStreak: 5 },
+      four: { attempts: 4, corrects: 4, perfectStreak: 5 },
+      missed: { attempts: 5, corrects: 3, perfectStreak: 5 },
+      // 本当に熟達している記録は そのまま
+      real: { attempts: 34, corrects: 32, perfectStreak: 5 },
+    },
+  });
+  const by = Object.fromEntries(rows.map((r) => [r.skill_id, r.perfect_streak]));
+  assert.deepEqual(by, { seeded: 1, four: 4, missed: 3, real: 5 });
+});
+
+test('toRows: どんな状態でも perfect_streak <= corrects <= attempts（サーバに不正な組み合わせを送らない）', () => {
+  const mastery: Record<string, { attempts: number; corrects: number; perfectStreak?: number }> = {};
+  let n = 0;
+  for (let attempts = 0; attempts <= 8; attempts++) {
+    for (let corrects = 0; corrects <= attempts; corrects++) {
+      for (const perfectStreak of [undefined, 0, 1, 2, 5, 9]) {
+        mastery[`s${n++}`] = { attempts, corrects, perfectStreak };
+      }
+    }
+  }
+  for (const r of toRows({ mastery })) {
+    assert.ok(r.perfect_streak >= 0);
+    assert.ok(r.perfect_streak <= r.corrects, `${r.skill_id}: streak ${r.perfect_streak} > corrects ${r.corrects}`);
+    assert.ok(r.corrects <= r.attempts);
+  }
+});
+
+test('createSyncedStorage: 起動時に送る全量でも、れんぞくノーミス5が1問で届かない', async () => {
+  const map = installLocalStorage();
+  const calls: any[] = [];
+  (globalThis as any).fetch = async (url: string, init: any) => {
+    calls.push({ url, body: JSON.parse(init.body) });
+    return { ok: true, status: 200, text: async () => '1' } as any;
+  };
+  map.set('k', JSON.stringify({ state: { mastery: { 'sumdiff-sub': { attempts: 1, corrects: 1, perfectStreak: 5 } }, review: {} }, version: 3 }));
+  const s = createSyncedStorage({ appId: 'gaisu', supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k', debounceMs: 5 });
+  s.getItem('k');
+  await new Promise((r) => setTimeout(r, 40));
+  const rpc = calls.find((c) => /sync_skill_state$/.test(c.url));
+  assert.ok(rpc, 'sync_skill_state が呼ばれる');
+  assert.equal(rpc.body.p_rows[0].perfect_streak, 1);
+  // 端末の保存そのものは書きかえない（子どもの記録は消さない）
+  assert.equal(JSON.parse(map.get('k')!).state.mastery['sumdiff-sub'].perfectStreak, 5);
+});

@@ -3,7 +3,8 @@
  *
  * アプリ側は1行で包む:
  *   export function useAdaptive<L extends string>(levelIds: L[], toSkillId?: (l: L) => string) {
- *     return useAdaptiveLevels(levelIds, useProgressStore((s) => s.getMastery), toSkillId);
+ *     const { getMastery, getMasteryStreak } = useProgressStore.getState();
+ *     return useAdaptiveLevels(levelIds, getMastery, toSkillId, getMasteryStreak);
  *   }
  */
 import { useRef, useState } from 'react';
@@ -22,9 +23,11 @@ export function useAdaptiveLevels<L extends string>(
   levelIds: readonly L[],
   getMastery: (skillId: string) => number,
   toSkillId?: (levelId: L) => string,
+  /** れんぞくノーミス（0〜1。progressStore の getMasteryStreak）。渡すと、熟達したレベルだけ飛ばす */
+  getStreak?: (skillId: string) => number,
 ): Adaptive<L> {
   const [index, setIndex] = useState(() =>
-    recommendStart(getMastery, levelIds, toSkillId as ((id: string) => string) | undefined));
+    recommendStart(getMastery, levelIds, toSkillId as ((id: string) => string) | undefined, getStreak));
   const [leveledUp, setLeveledUp] = useState(false);
   const step = useRef<AdaptiveStep>({ index, perfectRun: 0, missRun: 0, leveledUp: false });
 

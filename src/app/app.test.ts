@@ -26,6 +26,22 @@ test('recommendStart: 以前の不具合（prefix を二重に足す）を起こ
   assert.deepEqual(asked, ['compare-basic']);
 });
 
+test('recommendStart: getStreak を渡すと、熟達（5問れんぞくノーミス）のレベルだけ飛ばす', () => {
+  // 1問だけ正解（正答率100%・れんぞく1問）では飛ばさない
+  const rate: Record<string, number> = { a: 1, b: 1 };
+  const streak: Record<string, number> = { a: 1 / 5, b: 0 };
+  assert.equal(recommendStart((s) => rate[s] ?? 0, ['a', 'b', 'c']), 2, '古い呼び方（正答率）は これまでどおり');
+  assert.equal(recommendStart((s) => rate[s] ?? 0, ['a', 'b', 'c'], undefined, (s) => streak[s] ?? 0), 0, '1問では飛ばさない');
+  // 5問れんぞくノーミスのレベルは飛ばす（途中で足りないレベルがあればそこから）
+  const s2: Record<string, number> = { a: 1, b: 4 / 5, c: 1 };
+  assert.equal(recommendStart(() => 1, ['a', 'b', 'c', 'd'], undefined, (s) => s2[s] ?? 0), 1);
+  const s3: Record<string, number> = { a: 1, b: 1 };
+  assert.equal(recommendStart(() => 0, ['a', 'b', 'c'], undefined, (s) => s3[s] ?? 0), 2, '正答率ではなく熟達で決める');
+  // toSkillId と組み合わせても記録の名前で引く
+  const s4: Record<string, number> = { 'hissan-2-1': 1 };
+  assert.equal(recommendStart(() => 0, ['2-1', '2-2'], (l) => `hissan-${l}`, (s) => s4[s] ?? 0), 1);
+});
+
 test('nextAdaptiveIndex: 2問続けてノーミスで上へ、2問続けてミスで下へ', () => {
   let s = { index: 1, perfectRun: 0, missRun: 0, leveledUp: false };
   s = nextAdaptiveIndex(s, true, 3); assert.equal(s.index, 1);

@@ -100,10 +100,37 @@ export interface MasteryLike {
 }
 
 /**
+ * 熟達 ＝ 5問れんぞくノーミス。PRISM・SOL・SANMON のサーバ（perfect_streak >= 5）も同じ数を見る。
+ * アプリごとの progressStore の MASTERY_STREAK（5）と同じにしておくこと。
+ */
+export const MASTERY_STREAK = 5;
+
+/**
+ * 「ほんとうの」れんぞくノーミス数。
+ *
+ * れんぞく n 問ノーミスなら、その端末の記録では n 問は正解している（n <= corrects <= attempts）。
+ * これを破る値（例: attempts 1・perfectStreak 5）は、ほかの端末の数を種にして数え始めた記録などの
+ * つじつまの合わない値なので、送る前・見せる前・判定する前に、この関数でそろえる。
+ * 子どもの記録は消さない（数を小さくそろえるだけで、端末の保存は書きかえない）。
+ */
+export function effectivePerfectStreak(m: MasteryLike | undefined | null): number {
+  if (!m) return 0;
+  const raw = Number(m.perfectStreak ?? 0);
+  if (!Number.isFinite(raw) || raw <= 0) return 0;
+  const cap = Math.min(Number(m.corrects) || 0, Number(m.attempts) || 0);
+  return Math.max(0, Math.min(Math.floor(raw), cap));
+}
+
+/** 熟達（5問れんぞくノーミス）に達しているか。つじつまの合わない記録は数えない。 */
+export function isMastered(m: MasteryLike | undefined | null): boolean {
+  return effectivePerfectStreak(m) >= MASTERY_STREAK;
+}
+
+/**
  * スケジュールを持っていなかった既存データ（習熟度だけがある）から、初期状態を推定する。
  * localStorage の version 移行（migrate）で使う。
  *
- * 目安: 5連続ノーミス済み → box 2（7日後）／ 正答率70%以上 → box 1（3日後）／ それ以外 → box 0（翌日）
+ * 目安: 5連続ノーミス済み（つじつまの合う記録だけ）→ box 2（7日後）／ 正答率70%以上 → box 1（3日後）／ それ以外 → box 0（翌日）
  */
 export function inferInitialState(
   m: MasteryLike,
@@ -112,7 +139,7 @@ export function inferInitialState(
 ): ReviewState {
   const intervals = opts.intervalsDays ?? DEFAULT_INTERVALS_DAYS;
   const rate = m.attempts > 0 ? m.corrects / m.attempts : 0;
-  const box = (m.perfectStreak ?? 0) >= 5 ? 2 : rate >= 0.7 ? 1 : 0;
+  const box = isMastered(m) ? 2 : rate >= 0.7 ? 1 : 0;
   const base = lastTs > 0 ? lastTs : (opts.now ?? Date.now());
   return { box, lastTs: base, nextDueTs: base + intervalMs(box, intervals) };
 }

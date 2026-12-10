@@ -11,6 +11,7 @@ import type { SyncConfig } from './types.js';
 import { getDeviceKey } from './device.js';
 import { getStudent, subscribeStudent } from './student.js';
 import { isTrial } from './trialMode.js';
+import { effectivePerfectStreak } from '../review/scheduler.js';
 
 /** 送信する1スキルぶん。skill_id はカタログと同じ文字列にする。 */
 export interface PushRow {
@@ -65,7 +66,8 @@ export async function pushSkillState(config: PushConfig, rows: PushRow[]): Promi
           skill_id: r.skill_id,
           attempts: r.attempts,
           corrects: r.corrects,
-          perfect_streak: r.perfect_streak ?? 0,
+          // れんぞくノーミスは、正解した数を超えない（つじつまの合わない値は送らない）
+          perfect_streak: effectivePerfectStreak({ attempts: r.attempts, corrects: r.corrects, perfectStreak: r.perfect_streak }),
           box: r.box ?? null,
           next_due_ts: r.next_due_ts ?? null,
           last_ts: r.last_ts ?? null,
