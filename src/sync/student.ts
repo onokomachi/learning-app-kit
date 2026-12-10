@@ -12,8 +12,7 @@
  */
 import { getDeviceKey } from './device.js';
 import { isTrial } from './trialMode.js';
-
-const KEY = 'lak_student_v1';
+import { STUDENT_KEY as KEY } from './storedStudent.js';
 
 /**
  * 「名乗るか、名乗らずに使うか」をもう決めたか。

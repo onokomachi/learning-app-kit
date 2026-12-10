@@ -9,7 +9,8 @@
  */
 import { useEffect, useState } from 'react';
 import {
-  getPortalConfig, subscribePortalConfig, trialAllows, isTrial, endTrial, SOL_TRIAL_URL, type PortalAppConfig,
+  getPortalConfig, subscribePortalConfig, trialAllows, isTrial, endTrial, SOL_TRIAL_URL, isPortalConfigUnavailable, UNAVAILABLE_MESSAGE,
+  type PortalAppConfig,
 } from '../sync/index.js';
 
 const FONT = 'system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
@@ -21,9 +22,17 @@ export function usePortalConfig(): PortalAppConfig | null {
   return cfg;
 }
 
+/** 設定が読めず、きょうの覚えも無いか（体験の項目を閉じる合図。読めたら false にもどる） */
+export function usePortalConfigUnavailable(): boolean {
+  const [un, setUn] = useState(() => isPortalConfigUnavailable());
+  useEffect(() => subscribePortalConfig(() => setUn(isPortalConfigUnavailable())), []);
+  return un;
+}
+
 /** 体験中で、その項目が閉じていれば そのキー。使えるなら null（体験中でなければ いつも null） */
 export function useTrialLocked(key: string | null | undefined): string | null {
   const cfg = usePortalConfig();
+  usePortalConfigUnavailable(); // 読めなかったとき（項目を閉じる）に描きなおすため
   if (!key) return null;
   return trialAllows(key, cfg) ? null : key;
 }
@@ -31,6 +40,7 @@ export function useTrialLocked(key: string | null | undefined): string | null {
 /** 体験中に、項目ごとに使えるかを調べる関数を返す（画面の中で何度も調べるとき） */
 export function useTrialAllows(): (key: string | null | undefined) => boolean {
   const cfg = usePortalConfig();
+  usePortalConfigUnavailable();
   return (key) => trialAllows(key, cfg);
 }
 
@@ -86,17 +96,24 @@ export function TrialBanner() {
   );
 }
 
-/** PRISM で「体験に出さない」にしたアプリを、体験で開いたとき */
-export function TrialNotListed() {
+/**
+ * PRISM で「体験に出さない」にしたアプリを、体験で開いたとき。
+ * unavailable：設定が読めず、きょうの覚えも無いとき（通信障害。体験に出してよいか分からないので閉じる。2026-12-10）
+ */
+export function TrialNotListed({ unavailable = false }: { unavailable?: boolean } = {}) {
   return (
     <div role="dialog" aria-label="いまは たいけんできない アプリ" style={{
       position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(8,12,20,0.86)', backdropFilter: 'blur(4px)',
       display: 'grid', placeItems: 'center', padding: 16,
     }}>
       <Card>
-        <div style={{ fontSize: 40, lineHeight: 1 }}>🔒</div>
-        <p style={{ margin: '12px 0 6px', fontSize: 19, fontWeight: 900 }}>この アプリは いま たいけんできないよ</p>
-        <p style={{ margin: '0 0 18px', fontSize: 13, lineHeight: 1.7, color: '#54637a' }}>たいけんの いりぐちから、ほかの アプリを えらんでね。</p>
+        <div style={{ fontSize: 40, lineHeight: 1 }}>{unavailable ? '📶' : '🔒'}</div>
+        <p style={{ margin: '12px 0 6px', fontSize: 19, fontWeight: 900 }}>
+          {unavailable ? UNAVAILABLE_MESSAGE.split('。')[0] : 'この アプリは いま たいけんできないよ'}
+        </p>
+        <p style={{ margin: '0 0 18px', fontSize: 13, lineHeight: 1.7, color: '#54637a' }}>
+          {unavailable ? 'すこし まって、もういちど ひらいてね。' : 'たいけんの いりぐちから、ほかの アプリを えらんでね。'}
+        </p>
         <a href={SOL_TRIAL_URL} style={btn}>たいけんの いりぐちへ</a>
       </Card>
     </div>

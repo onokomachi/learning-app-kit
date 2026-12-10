@@ -1,20 +1,14 @@
 import { isTrial } from './trialMode.js';
 import { SOL_URL } from './access.js';
+import { cachedRead, cacheGet, rpcRead } from './openCache.js';
 /** SOL の体験の入口 */
 export const SOL_TRIAL_URL = `${SOL_URL}/#trial`;
-const CACHE_KEY = 'lak_portal_cfg_v1';
+const cfgKey = (o) => `cfg|${o}`;
 let current = null;
 let loadedOnce = false;
+/** 読めず、きょうの覚えも無い（体験の項目を閉じる合図） */
+let loadFailed = false;
 const listeners = new Set();
-function readCache() {
-    try {
-        const raw = localStorage.getItem(CACHE_KEY);
-        return raw ? normalize(JSON.parse(raw)) : null;
-    }
-    catch {
-        return null;
-    }
-}
 function normalize(v) {
     if (!v || typeof v !== 'object')
         return null;
@@ -32,11 +26,19 @@ function normalize(v) {
         trialFeatures: feats,
     };
 }
-/** いまわかっている設定（まだ読んでいなければ、前に覚えた値。それも無ければ null） */
+/** いまわかっている設定（まだ読んでいなければ、きょう覚えた値。それも無ければ null） */
 export function getPortalConfig() {
-    if (!current && !loadedOnce)
-        current = readCache();
+    if (!current && !loadedOnce) {
+        const o = origin();
+        const h = o ? cacheGet(cfgKey(o)) : null;
+        if (h)
+            current = normalize(h.value);
+    }
     return current;
+}
+/** 読めず、きょうの覚えも無いか（体験中は、項目をぜんぶ閉じる） */
+export function isPortalConfigUnavailable() {
+    return loadFailed && current === null;
 }
 export function subscribePortalConfig(cb) {
     listeners.add(cb);
@@ -47,57 +49,58 @@ function origin() {
     return typeof g.location?.origin === 'string' ? g.location.origin : null;
 }
 let inflight = null;
-/** サーバから読みなおす。読めなければ前の値のまま（null を返す） */
-export function loadPortalConfig(config) {
+/**
+ * サーバから読みなおす（60秒以内に読めていれば、通信せずに その値）。
+ * 読めなければ null を返す（きょう覚えた値があれば、getPortalConfig() はそれを返す）。
+ */
+export function loadPortalConfig(config, opts) {
     const { supabaseUrl, supabaseKey } = config;
     const o = origin();
     if (!supabaseUrl || !supabaseKey || !o)
         return Promise.resolve(null);
-    if (inflight)
+    if (inflight && !opts?.force)
         return inflight;
-    inflight = (async () => {
+    const p = (async () => {
         try {
-            const res = await fetch(`${supabaseUrl}/rest/v1/rpc/portal_app_config`, {
-                method: 'POST',
-                headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}`, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ p_origin: o }),
-            });
-            if (!res.ok)
-                return null;
-            const c = normalize(await res.json());
-            if (!c)
-                return null;
-            current = c;
+            const r = await cachedRead(cfgKey(o), async () => {
+                const x = await rpcRead(config, 'portal_app_config', { p_origin: o });
+                const c = x.ok ? normalize(x.data) : null;
+                return c ? { ok: true, data: c } : { ok: false };
+            }, opts);
             loadedOnce = true;
-            try {
-                localStorage.setItem(CACHE_KEY, JSON.stringify(c));
+            const c = r.value ? normalize(r.value) : null;
+            if (c) {
+                current = c;
+                loadFailed = false;
             }
-            catch { /* 覚えられなくても動く */ }
+            else if (!current)
+                loadFailed = true;
             for (const cb of [...listeners]) {
                 try {
-                    cb(c);
+                    cb(current);
                 }
                 catch { /* noop */ }
             }
-            return c;
-        }
-        catch {
-            return null;
+            return r.source === 'network' || r.source === 'fresh' ? c : null;
         }
         finally {
             inflight = null;
         }
     })();
-    return inflight;
+    inflight = p;
+    return p;
 }
 /**
  * 体験中に、その項目を使えるか。体験中でなければ いつも true。
- * 設定がまだ読めていない・項目の設定が無い ときは使える（はじめの設定は「全部使える」）。
+ * 項目の設定が無いときは使える（はじめの設定は「全部使える」）。
+ * 読んでいる途中は使える（すぐ読める）。読めず、きょうの覚えも無いときは、閉じる（2026-12-10）。
  */
 export function trialAllows(key, cfg = getPortalConfig()) {
     if (!key || !isTrial())
         return true;
-    return cfg?.trialFeatures[key] !== false;
+    if (!cfg)
+        return !loadFailed;
+    return cfg.trialFeatures[key] !== false;
 }
 /** 体験を1回数える（タブごとに1回だけ。答えの中身は送らない） */
 export async function trialHit(config) {
@@ -121,30 +124,24 @@ export async function trialHit(config) {
     }
     catch { /* 数えられなくても体験は止めない */ }
 }
-/** SOL の体験の入口に並べるアプリ（体験に出す設定のものだけ） */
-export async function fetchTrialApps(config) {
+/**
+ * SOL の体験の入口に並べるアプリ（体験に出す設定のものだけ）。
+ * 読めなければ、きょう読めた一覧（無ければ null＝並べない）。
+ */
+export async function fetchTrialApps(config, opts) {
     const { supabaseUrl, supabaseKey } = config;
     if (!supabaseUrl || !supabaseKey)
         return null;
-    try {
-        const res = await fetch(`${supabaseUrl}/rest/v1/rpc/trial_apps`, {
-            method: 'POST',
-            headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}`, 'Content-Type': 'application/json' },
-            body: '{}',
-        });
-        if (!res.ok)
-            return null;
-        const rows = (await res.json());
-        return rows.map((r) => ({ appId: r.app_id, title: r.title, subject: r.subject, grade: r.grade, url: r.url }));
-    }
-    catch {
-        return null;
-    }
+    const r = await cachedRead('trialApps', async () => {
+        const x = await rpcRead(config, 'trial_apps', {});
+        return x.ok && Array.isArray(x.data) ? { ok: true, data: x.data } : { ok: false };
+    }, opts);
+    return r.value ? r.value.map((q) => ({ appId: q.app_id, title: q.title, subject: q.subject, grade: q.grade, url: q.url })) : null;
 }
 /** 体験の入口から開くリンク（アプリのアドレスの最後に #trial） */
 export function buildTrialUrl(appUrl) {
     return `${appUrl.replace(/[#?].*$/, '').replace(/\/$/, '')}/#trial`;
 }
 /** テスト用 */
-export function _setPortalConfigForTest(c) { current = c; loadedOnce = c !== null; }
+export function _setPortalConfigForTest(c) { current = c; loadedOnce = c !== null; loadFailed = false; inflight = null; }
 //# sourceMappingURL=portalConfig.js.map

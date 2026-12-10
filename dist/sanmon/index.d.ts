@@ -20,6 +20,7 @@
  */
 import { type AppCatalog } from '../catalog/index.js';
 import type { ResolveConfig } from '../sync/student.js';
+import { type ReadOptions } from '../sync/openCache.js';
 export declare const SANMON_APP_ID = "sanmon";
 export declare const SANMON_RULES: {
     readonly practiceRatio: 0.7;
@@ -325,7 +326,11 @@ export declare const SCHOOL_HOURS_DEFAULT: {
 /** 書いていないモードは開いている（false のときだけ閉じる）。SANMON_MODES_DEFAULT_CLOSED のモードだけは、書いていなければ閉じている */
 export type SanmonModes = Partial<Record<SanmonModeKey, boolean>> & {
     _school_hours?: SanmonSchoolHours;
+    /** 読めなくて、きょうの覚えも無いので、ゲームのモードをぜんぶ閉じている（kit が付ける。サーバは返さない。2026-12-10） */
+    _unavailable?: boolean;
 };
+/** 通信が切れていて、モードが分からないときに子どもに出す文 */
+export declare const MODES_UNAVAILABLE_MESSAGE = "\u3064\u3046\u3057\u3093\u304C \u3046\u307E\u304F \u3044\u304B\u306A\u3044\u3088\u3002\u3059\u3053\u3057 \u307E\u3063\u3066\u306D";
 export declare function isModeOpen(modes: SanmonModes | null | undefined, key: SanmonModeKey): boolean;
 /** そのモードが平日モード（授業の時間）で閉じているか */
 export declare function isSchoolHoursLocked(modes: SanmonModes | null | undefined, key: SanmonModeKey): boolean;
@@ -336,24 +341,42 @@ export declare function isSchoolHoursLocked(modes: SanmonModes | null | undefine
 export declare function modeLockMessage(modes: SanmonModes | null | undefined, key: SanmonModeKey): string | null;
 /** 平日モードの時間か（端末の時計。通信が切れたときだけ使う。祝日は分からないので 月〜金 で見る） */
 export declare function inSchoolHoursLocal(sh: Pick<SanmonSchoolHours, 'start' | 'end'>, now?: Date): boolean;
-/** 通信が切れたとき：前に読めた平日モードの設定から、いまの開け閉めを作る */
+/**
+ * 通信が切れたとき：前に読めた結果から、いまの開け閉めを作る。
+ * 平日モードの時刻は、覚えた結果の active をそのまま信じず、端末の時計（日本時間・月〜金）でやりなおす
+ * （授業の時間なら閉じる側。先生が「いまだけ開ける」を押した時刻 open_until より前だけ開ける）。
+ * 先生の開け閉め（base。平日モードを入れる前）と、番号ごとの停止（_student_lock）は そのまま守る。
+ */
 export declare function offlineModes(cached: SanmonModes, now?: Date): SanmonModes;
+/** 読めなくて、きょうの覚えも無いとき：ゲームのモード（平日モードの対象の5つ）をぜんぶ閉じる。練習・復習・本番テストは今までどおり */
+export declare function unavailableModes(): SanmonModes;
+/** モードを使い回す時間。先生が授業中に開ける・授業の時間の境目があるので、ほかの読み取り（60秒）より短い */
+export declare const MODES_FRESH_MS = 30000;
 /**
  * 自分の学級のモードの開け閉めを読む。
- * 読めたら端末に覚えておく。読めないときは、前に読めた設定で平日モードだけは効かせる（通信を切って抜けられないように）。
- * 一度も読めていなければ すべて開いている扱い（ok: false。ただし SANMON_MODES_DEFAULT_CLOSED の CAT-WARS は isModeOpen で閉じている）。
+ *
+ * 読めたら端末に覚えておく（学級・番号ごと。30秒は通信せずに使い回す）。
+ * **読めないとき（2026-12-10 先生と決めた）**：きょう覚えた結果を使う。ただし平日モードの時刻だけは、覚えた結果を信じず
+ * 端末の時計で判定しなおす（offlineModes。授業の時間なら閉じる側に倒す）。覚えが無い（日付が変わった）ときは、
+ * ゲームのモードをぜんぶ閉じる（unavailableModes。`_unavailable: true`）。
+ * 返す形はこれまでと同じ。読めなかった結果は `ok: true` ＋ `offline: true`（呼ぶ側は何も変えなくてよい）。
+ * 接続先が無いアプリだけ `ok: false`。opts.force で 覚えを無視して読む（サーバがモードを理由に ことわったあと など）。
  */
-export declare function fetchSanmonModes(config: ResolveConfig, studentId: string): Promise<{
+export declare function fetchSanmonModes(config: ResolveConfig, studentId: string, opts?: Pick<ReadOptions, 'force'>): Promise<{
     ok: false;
     message: string;
+    modes?: undefined;
+    offline?: undefined;
 } | {
     ok: true;
     modes: SanmonModes;
+    message?: undefined;
     offline?: undefined;
 } | {
     ok: true;
     modes: SanmonModes;
     offline: true;
+    message?: undefined;
 }>;
 /**
  * 平日モードで閉じているモードを押したことをサーバに残す（先生の PRISM に「押した回数」として出る。ばつではなく声かけのため）。

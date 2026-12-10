@@ -21,7 +21,7 @@ import {
 import { PlayModeGate } from './PlayModeGate.js';
 import { AppAccessGate } from './AppAccessGate.js';
 import { isTrial, loadPortalConfig, trialHit } from '../sync/index.js';
-import { usePortalConfig, TrialBanner, TrialNotListed } from './TrialGate.js';
+import { usePortalConfig, usePortalConfigUnavailable, TrialBanner, TrialNotListed } from './TrialGate.js';
 import { joinGateView } from './joinGateView.js';
 
 const S = {
@@ -319,12 +319,17 @@ export function JoinGate({ config, chip = 'bottom-right', allowWithout, onDemo, 
   const [student, setStudent] = useState<StudentIdentity | null>(() => getStudent());
   const trial = isTrial();
   const portalCfg = usePortalConfig();
+  const portalCfgUnavailable = usePortalConfigUnavailable();
 
   useEffect(() => subscribeStudent(setStudent), []);
   // ログイン必須か・体験の設定を読む。体験中は回数を1回数える（タブごとに1回）
   useEffect(() => {
     void loadPortalConfig(config);
     if (trial) void trialHit(config);
+    // もどってきたとき（スイッチが変わった・通信がもどった）に読みなおす。60秒以内なら通信しない・失敗中は間をのばす（openCache.ts）
+    const onVis = () => { if (!document.hidden) void loadPortalConfig(config); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
   }, [config.supabaseUrl, config.supabaseKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -350,6 +355,8 @@ export function JoinGate({ config, chip = 'bottom-right', allowWithout, onDemo, 
       <>
         <TrialBanner />
         {portalCfg && !portalCfg.trialListed && <TrialNotListed />}
+        {/* 設定が読めず、きょうの覚えも無い：体験に出してよいか分からないので閉じる */}
+        {!portalCfg && portalCfgUnavailable && <TrialNotListed unavailable />}
       </>
     );
   }

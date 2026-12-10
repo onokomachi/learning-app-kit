@@ -9,9 +9,18 @@
  *
  * 覚えるのはタブの中だけ（sessionStorage）。タブを閉じる・「体験を おわる」で、ふつうにもどる。
  * #trial は受け取ったら URL から消す（ブックマーク・共有に残さない）。
+ *
+ * **学級コードで名乗った端末（この origin の localStorage に名乗りがある）では、体験にしない**（2026-12-10 先生と決めた）。
+ * 体験の URL を起点に ログインをやり直す子がいて、閉じた単元・ゲームの鍵や記録の送信を回避できてしまうため。
+ * 名乗りのある端末で #trial を受け取ったら、体験にせず（ふつうの名乗りのまま）、#trial は URL から消す。
+ * 受け取った側が「止めた」ことを画面に出したいとき（SOL の体験の入口）は trialBlockedByStudent() で分かる。
+ * 先生の端末・説明会など、名乗っていない端末は今までどおり体験できる。
  */
+import { hasStoredStudent } from './storedStudent.js';
 const FLAG = 'lak_trial_v1';
 let memo = null;
+/** このページを開いたとき #trial（か体験のタブの覚え）があったが、名乗りのある端末なので体験にしなかった */
+let blockedMemo = false;
 function env() {
     const g = globalThis;
     const loc = g.location;
@@ -42,30 +51,55 @@ export function hashHasTrial(hash) {
         return false;
     return p.split('&').some((kv) => kv === 'trial' || kv.startsWith('trial='));
 }
-/** このタブは体験中か。はじめて呼ばれたときに URL の #trial を受け取る */
+/** このタブは体験中か。はじめて呼ばれたときに URL の #trial を受け取る（名乗りのある端末では受け取らない） */
 export function isTrial() {
     if (memo !== null)
         return memo;
     const e = env();
     if (!e)
         return (memo = false);
-    let on = false;
+    let flagged = false;
     try {
-        on = e.session?.getItem(FLAG) === '1';
+        flagged = e.session?.getItem(FLAG) === '1';
     }
     catch {
-        on = false;
+        flagged = false;
     }
-    if (!on && hashHasTrial(e.hash)) {
-        on = true;
+    const hashed = hashHasTrial(e.hash);
+    if (!flagged && !hashed)
+        return (memo = false);
+    const dropHash = () => {
+        const rest = e.hash.replace(/^#/, '').split('&').filter((kv) => kv && kv !== 'trial' && !kv.startsWith('trial='));
+        e.replaceHash(rest.length ? `#${rest.join('&')}` : '');
+    };
+    // 学級コードで名乗った端末では体験にしない（体験の URL からログインをやり直して、鍵や記録を回避させない）
+    if (hasStoredStudent()) {
+        blockedMemo = true;
+        try {
+            e.session?.removeItem(FLAG);
+        }
+        catch { /* noop */ }
+        if (hashed)
+            dropHash();
+        return (memo = false);
+    }
+    if (!flagged) {
         try {
             e.session?.setItem(FLAG, '1');
         }
         catch { /* 覚えられなくても、このページの間は体験 */ }
-        const rest = e.hash.replace(/^#/, '').split('&').filter((kv) => kv && kv !== 'trial' && !kv.startsWith('trial='));
-        e.replaceHash(rest.length ? `#${rest.join('&')}` : '');
+        dropHash();
     }
-    return (memo = on);
+    return (memo = true);
+}
+/**
+ * 体験の入口（#trial）を開いたが、この端末に名乗りがあるので体験にしなかったか。
+ * SOL の体験の入口が「この たんまつでは たいけんは つかえないよ」を出すために使う。
+ * 単元アプリは 見なくてよい（ふつうの名乗りのまま動く）。
+ */
+export function trialBlockedByStudent() {
+    isTrial();
+    return blockedMemo;
 }
 /** 体験を おわる（このタブを ふつうにもどして、読みなおす） */
 export function endTrial() {
@@ -75,6 +109,7 @@ export function endTrial() {
     }
     catch { /* noop */ }
     memo = false;
+    blockedMemo = false;
     const g = globalThis;
     try {
         g.location?.reload?.();
@@ -82,5 +117,5 @@ export function endTrial() {
     catch { /* noop */ }
 }
 /** テスト用：覚えている状態を消す */
-export function _resetTrialForTest() { memo = null; }
+export function _resetTrialForTest() { memo = null; blockedMemo = false; }
 //# sourceMappingURL=trialMode.js.map

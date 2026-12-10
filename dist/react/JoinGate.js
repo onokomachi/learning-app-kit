@@ -19,7 +19,7 @@ import { resolveStudent, claimDevice, chooseAnonymous, getStudent, getJoinChoice
 import { PlayModeGate } from './PlayModeGate.js';
 import { AppAccessGate } from './AppAccessGate.js';
 import { isTrial, loadPortalConfig, trialHit } from '../sync/index.js';
-import { usePortalConfig, TrialBanner, TrialNotListed } from './TrialGate.js';
+import { usePortalConfig, usePortalConfigUnavailable, TrialBanner, TrialNotListed } from './TrialGate.js';
 import { joinGateView } from './joinGateView.js';
 const S = {
     scrim: {
@@ -179,12 +179,18 @@ export function JoinGate({ config, chip = 'bottom-right', allowWithout, onDemo, 
     const [student, setStudent] = useState(() => getStudent());
     const trial = isTrial();
     const portalCfg = usePortalConfig();
+    const portalCfgUnavailable = usePortalConfigUnavailable();
     useEffect(() => subscribeStudent(setStudent), []);
     // ログイン必須か・体験の設定を読む。体験中は回数を1回数える（タブごとに1回）
     useEffect(() => {
         void loadPortalConfig(config);
         if (trial)
             void trialHit(config);
+        // もどってきたとき（スイッチが変わった・通信がもどった）に読みなおす。60秒以内なら通信しない・失敗中は間をのばす（openCache.ts）
+        const onVis = () => { if (!document.hidden)
+            void loadPortalConfig(config); };
+        document.addEventListener('visibilitychange', onVis);
+        return () => document.removeEventListener('visibilitychange', onVis);
     }, [config.supabaseUrl, config.supabaseKey]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => {
         // 接続先が無いアプリ（ポータルにつないでいない）では出さない
@@ -205,7 +211,7 @@ export function JoinGate({ config, chip = 'bottom-right', allowWithout, onDemo, 
     });
     // 体験中（SOL の体験の入口から開いたタブ）：名乗り・単元の鍵・SOLO/DUO は出さない。しるしと「出さない」アプリの画面だけ
     if (view.kind === 'trial') {
-        return (_jsxs(_Fragment, { children: [_jsx(TrialBanner, {}), portalCfg && !portalCfg.trialListed && _jsx(TrialNotListed, {})] }));
+        return (_jsxs(_Fragment, { children: [_jsx(TrialBanner, {}), portalCfg && !portalCfg.trialListed && _jsx(TrialNotListed, {}), !portalCfg && portalCfgUnavailable && _jsx(TrialNotListed, { unavailable: true })] }));
     }
     // 普通のリンクで学級コードが必須（PRISM の管理タブのスイッチ）：名乗るまで閉じられない入力画面
     if (view.kind === 'required') {
