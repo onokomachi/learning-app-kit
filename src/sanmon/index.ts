@@ -20,6 +20,7 @@
  */
 import { CATALOGS, type AppCatalog } from '../catalog/index.js';
 import type { ResolveConfig } from '../sync/student.js';
+import { cachedRead, rpcRead, nowMs, type ReadOptions } from '../sync/openCache.js';
 
 export const SANMON_APP_ID = 'sanmon';
 
@@ -456,7 +457,14 @@ export const SCHOOL_HOURS_MODES = ['adventure', 'speed', 'monster', 'class_duel'
 export const SCHOOL_HOURS_DEFAULT = { start: '08:00', end: '15:30', modes: [...SCHOOL_HOURS_MODES] as SanmonModeKey[] };
 
 /** 書いていないモードは開いている（false のときだけ閉じる）。SANMON_MODES_DEFAULT_CLOSED のモードだけは、書いていなければ閉じている */
-export type SanmonModes = Partial<Record<SanmonModeKey, boolean>> & { _school_hours?: SanmonSchoolHours };
+export type SanmonModes = Partial<Record<SanmonModeKey, boolean>> & {
+  _school_hours?: SanmonSchoolHours;
+  /** 読めなくて、きょうの覚えも無いので、ゲームのモードをぜんぶ閉じている（kit が付ける。サーバは返さない。2026-12-10） */
+  _unavailable?: boolean;
+};
+
+/** 通信が切れていて、モードが分からないときに子どもに出す文 */
+export const MODES_UNAVAILABLE_MESSAGE = 'つうしんが うまく いかないよ。すこし まってね';
 
 export function isModeOpen(modes: SanmonModes | null | undefined, key: SanmonModeKey): boolean {
   const v = modes?.[key];
@@ -476,6 +484,8 @@ export function isSchoolHoursLocked(modes: SanmonModes | null | undefined, key: 
  */
 export function modeLockMessage(modes: SanmonModes | null | undefined, key: SanmonModeKey): string | null {
   if (isModeOpen(modes, key)) return null;
+  // 読めなくて閉じているときは、先生が閉じたのではないので、そう言う（こわれたと思われない）
+  if (modes?._unavailable) return MODES_UNAVAILABLE_MESSAGE;
   // 先生がまだ開いていない（平日モードの前の開け閉め base で閉じている）なら、時間の文は出さない（時間がきても開かないため）
   const base = modes?._school_hours?.base;
   if (isSchoolHoursLocked(modes, key) && (!base || isModeOpen(base, key))) {
@@ -493,37 +503,62 @@ export function inSchoolHoursLocal(sh: Pick<SanmonSchoolHours, 'start' | 'end'>,
   return hm >= sh.start && hm < sh.end;
 }
 
-/** 通信が切れたとき：前に読めた平日モードの設定から、いまの開け閉めを作る */
+/**
+ * 通信が切れたとき：前に読めた結果から、いまの開け閉めを作る。
+ * 平日モードの時刻は、覚えた結果の active をそのまま信じず、端末の時計（日本時間・月〜金）でやりなおす
+ * （授業の時間なら閉じる側。先生が「いまだけ開ける」を押した時刻 open_until より前だけ開ける）。
+ * 先生の開け閉め（base。平日モードを入れる前）と、番号ごとの停止（_student_lock）は そのまま守る。
+ */
 export function offlineModes(cached: SanmonModes, now = new Date()): SanmonModes {
   const sh = cached._school_hours;
   if (!sh?.enabled) return cached;
+  // 番号ごとの停止は、時間では開かない（覚えた結果のまま）
+  if ((cached as SanmonModes & { _student_lock?: boolean })._student_lock === true) return cached;
   const openUntil = sh.open_until ? Date.parse(sh.open_until) : NaN;
   const active = inSchoolHoursLocal(sh, now) && !(openUntil > now.getTime());
-  const out: SanmonModes = { ...(sh.base ?? {}) };
+  const out: SanmonModes = { ...cached };
+  if (sh.base) {
+    // 先生の開け閉めに戻す。base に書いていないモードは「書いていない」（CAT-WARS は閉じ・ほかは開く）
+    for (const m of SANMON_MODES) {
+      const v = sh.base[m.key];
+      if (v === undefined) delete out[m.key]; else out[m.key] = v;
+    }
+  }
+  // base が無い古いサーバでは、覚えた結果そのものを土台にする（先生が閉じたモードを開けない）
   if (active) for (const k of sh.modes) out[k] = false;
   out._school_hours = { ...sh, active };
   return out;
 }
 
-const MODES_CACHE_KEY = 'lak_sanmon_modes_v1';
+/** 読めなくて、きょうの覚えも無いとき：ゲームのモード（平日モードの対象の5つ）をぜんぶ閉じる。練習・復習・本番テストは今までどおり */
+export function unavailableModes(): SanmonModes {
+  const m: SanmonModes = { _unavailable: true };
+  for (const k of SCHOOL_HOURS_MODES) m[k] = false;
+  return m;
+}
+
+/** モードを使い回す時間。先生が授業中に開ける・授業の時間の境目があるので、ほかの読み取り（60秒）より短い */
+export const MODES_FRESH_MS = 30_000;
 
 /**
  * 自分の学級のモードの開け閉めを読む。
- * 読めたら端末に覚えておく。読めないときは、前に読めた設定で平日モードだけは効かせる（通信を切って抜けられないように）。
- * 一度も読めていなければ すべて開いている扱い（ok: false。ただし SANMON_MODES_DEFAULT_CLOSED の CAT-WARS は isModeOpen で閉じている）。
+ *
+ * 読めたら端末に覚えておく（学級・番号ごと。30秒は通信せずに使い回す）。
+ * **読めないとき（2026-12-10 先生と決めた）**：きょう覚えた結果を使う。ただし平日モードの時刻だけは、覚えた結果を信じず
+ * 端末の時計で判定しなおす（offlineModes。授業の時間なら閉じる側に倒す）。覚えが無い（日付が変わった）ときは、
+ * ゲームのモードをぜんぶ閉じる（unavailableModes。`_unavailable: true`）。
+ * 返す形はこれまでと同じ。読めなかった結果は `ok: true` ＋ `offline: true`（呼ぶ側は何も変えなくてよい）。
+ * 接続先が無いアプリだけ `ok: false`。opts.force で 覚えを無視して読む（サーバがモードを理由に ことわったあと など）。
  */
-export async function fetchSanmonModes(config: ResolveConfig, studentId: string) {
-  const r = await rpc<SanmonModes | null>(config, 'sanmon_modes', { p_student_id: studentId });
-  if (r.ok) {
-    const modes = r.data ?? {};
-    try { localStorage.setItem(MODES_CACHE_KEY, JSON.stringify({ studentId, modes })); } catch { /* 覚えられなくても動く */ }
-    return { ok: true as const, modes };
-  }
-  try {
-    const c = JSON.parse(localStorage.getItem(MODES_CACHE_KEY) ?? 'null') as { studentId: string; modes: SanmonModes } | null;
-    if (c?.studentId === studentId && c.modes._school_hours?.enabled) return { ok: true as const, modes: offlineModes(c.modes), offline: true as const };
-  } catch { /* 読めなければ下へ */ }
-  return r;
+export async function fetchSanmonModes(config: ResolveConfig, studentId: string, opts?: Pick<ReadOptions, 'force'>) {
+  if (!config.supabaseUrl || !config.supabaseKey) return { ok: false as const, message: 'がっきゅうポータルに つながっていません' };
+  const r = await cachedRead<SanmonModes>(`modes|${studentId}`, async () => {
+    const x = await rpcRead<SanmonModes | null>(config, 'sanmon_modes', { p_student_id: studentId });
+    return x.ok ? { ok: true, data: x.data ?? {} } : { ok: false };
+  }, { freshMs: MODES_FRESH_MS, force: opts?.force });
+  if (r.value && (r.source === 'network' || r.source === 'fresh')) return { ok: true as const, modes: r.value };
+  if (r.value) return { ok: true as const, modes: offlineModes(r.value, new Date(nowMs())), offline: true as const };
+  return { ok: true as const, modes: unavailableModes(), offline: true as const };
 }
 
 /**

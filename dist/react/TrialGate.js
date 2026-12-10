@@ -9,7 +9,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * 見た目は JoinGate と同じく、インラインスタイルで自己完結させる（アプリごとのテーマに沈まないように）。
  */
 import { useEffect, useState } from 'react';
-import { getPortalConfig, subscribePortalConfig, trialAllows, isTrial, endTrial, SOL_TRIAL_URL, } from '../sync/index.js';
+import { getPortalConfig, subscribePortalConfig, trialAllows, isTrial, endTrial, SOL_TRIAL_URL, isPortalConfigUnavailable, UNAVAILABLE_MESSAGE, } from '../sync/index.js';
 const FONT = 'system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
 /** いまの設定（読めたら更新される） */
 export function usePortalConfig() {
@@ -17,9 +17,16 @@ export function usePortalConfig() {
     useEffect(() => subscribePortalConfig(setCfg), []);
     return cfg;
 }
+/** 設定が読めず、きょうの覚えも無いか（体験の項目を閉じる合図。読めたら false にもどる） */
+export function usePortalConfigUnavailable() {
+    const [un, setUn] = useState(() => isPortalConfigUnavailable());
+    useEffect(() => subscribePortalConfig(() => setUn(isPortalConfigUnavailable())), []);
+    return un;
+}
 /** 体験中で、その項目が閉じていれば そのキー。使えるなら null（体験中でなければ いつも null） */
 export function useTrialLocked(key) {
     const cfg = usePortalConfig();
+    usePortalConfigUnavailable(); // 読めなかったとき（項目を閉じる）に描きなおすため
     if (!key)
         return null;
     return trialAllows(key, cfg) ? null : key;
@@ -27,6 +34,7 @@ export function useTrialLocked(key) {
 /** 体験中に、項目ごとに使えるかを調べる関数を返す（画面の中で何度も調べるとき） */
 export function useTrialAllows() {
     const cfg = usePortalConfig();
+    usePortalConfigUnavailable();
     return (key) => trialAllows(key, cfg);
 }
 function Card({ children }) {
@@ -57,12 +65,15 @@ export function TrialBanner() {
                     border: 0, borderRadius: 999, background: '#f59e0b', color: '#fff', fontWeight: 900, fontSize: 11, padding: '4px 10px', cursor: 'pointer',
                 }, children: "\u304A\u308F\u308B" })] }));
 }
-/** PRISM で「体験に出さない」にしたアプリを、体験で開いたとき */
-export function TrialNotListed() {
+/**
+ * PRISM で「体験に出さない」にしたアプリを、体験で開いたとき。
+ * unavailable：設定が読めず、きょうの覚えも無いとき（通信障害。体験に出してよいか分からないので閉じる。2026-12-10）
+ */
+export function TrialNotListed({ unavailable = false } = {}) {
     return (_jsx("div", { role: "dialog", "aria-label": "\u3044\u307E\u306F \u305F\u3044\u3051\u3093\u3067\u304D\u306A\u3044 \u30A2\u30D7\u30EA", style: {
             position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(8,12,20,0.86)', backdropFilter: 'blur(4px)',
             display: 'grid', placeItems: 'center', padding: 16,
-        }, children: _jsxs(Card, { children: [_jsx("div", { style: { fontSize: 40, lineHeight: 1 }, children: "\uD83D\uDD12" }), _jsx("p", { style: { margin: '12px 0 6px', fontSize: 19, fontWeight: 900 }, children: "\u3053\u306E \u30A2\u30D7\u30EA\u306F \u3044\u307E \u305F\u3044\u3051\u3093\u3067\u304D\u306A\u3044\u3088" }), _jsx("p", { style: { margin: '0 0 18px', fontSize: 13, lineHeight: 1.7, color: '#54637a' }, children: "\u305F\u3044\u3051\u3093\u306E \u3044\u308A\u3050\u3061\u304B\u3089\u3001\u307B\u304B\u306E \u30A2\u30D7\u30EA\u3092 \u3048\u3089\u3093\u3067\u306D\u3002" }), _jsx("a", { href: SOL_TRIAL_URL, style: btn, children: "\u305F\u3044\u3051\u3093\u306E \u3044\u308A\u3050\u3061\u3078" })] }) }));
+        }, children: _jsxs(Card, { children: [_jsx("div", { style: { fontSize: 40, lineHeight: 1 }, children: unavailable ? '📶' : '🔒' }), _jsx("p", { style: { margin: '12px 0 6px', fontSize: 19, fontWeight: 900 }, children: unavailable ? UNAVAILABLE_MESSAGE.split('。')[0] : 'この アプリは いま たいけんできないよ' }), _jsx("p", { style: { margin: '0 0 18px', fontSize: 13, lineHeight: 1.7, color: '#54637a' }, children: unavailable ? 'すこし まって、もういちど ひらいてね。' : 'たいけんの いりぐちから、ほかの アプリを えらんでね。' }), _jsx("a", { href: SOL_TRIAL_URL, style: btn, children: "\u305F\u3044\u3051\u3093\u306E \u3044\u308A\u3050\u3061\u3078" })] }) }));
 }
 export { isTrial };
 //# sourceMappingURL=TrialGate.js.map

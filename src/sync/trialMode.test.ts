@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isTrial, hashHasTrial, _resetTrialForTest } from './trialMode.js';
+import { isTrial, hashHasTrial, trialBlockedByStudent, _resetTrialForTest } from './trialMode.js';
+import { _resetOpenCacheForTest } from './openCache.js';
 import { getStudent } from './student.js';
 import { flushEvents, getSentMark } from './events.js';
 import { pushSkillState } from './push.js';
-import { trialAllows, _setPortalConfigForTest, buildTrialUrl, loadPortalConfig, getPortalConfig } from './portalConfig.js';
+import { trialAllows, _setPortalConfigForTest, buildTrialUrl, loadPortalConfig, getPortalConfig, isPortalConfigUnavailable, fetchTrialApps } from './portalConfig.js';
 import { trialFamilyOf, mathTrialKey, TRIAL_FEATURE_SETS } from './trialFeatures.js';
 
 function stubStorage() {
@@ -30,6 +31,7 @@ function clearEnv() {
   delete (globalThis as any).history;
   _resetTrialForTest();
   _setPortalConfigForTest(null);
+  _resetOpenCacheForTest();
 }
 
 test('hashHasTrial: #trial・#trial=1・ほかと並んだ trial を受け取る', () => {
@@ -63,14 +65,61 @@ test('ブラウザ以外・#trial なしでは体験中にならない', () => {
   clearEnv();
 });
 
-test('体験中は、名乗った端末でも名乗っていない扱い（学級の記録にさわらない）', () => {
-  const { ls } = stubStorage();
-  ls.set('lak_student_v1', JSON.stringify({ studentId: 's1', joinCode: '4-2', number: 12 }));
+test('名乗っていない端末の体験中は、名乗っていない扱い（学級の記録にさわらない）', () => {
+  stubStorage();
   clearEnv();
-  assert.equal(getStudent()?.studentId, 's1');
   stubLocation('#trial');
   _resetTrialForTest();
+  assert.equal(isTrial(), true);
   assert.equal(getStudent(), null);
+  assert.equal(trialBlockedByStudent(), false);
+  clearEnv();
+});
+
+test('学級コードで名乗った端末では、#trial を開いても体験にならない（名乗りはそのまま・URL から消す・止めたことが分かる）', () => {
+  const { ls, ss } = stubStorage();
+  ls.set('lak_student_v1', JSON.stringify({ studentId: 's1', joinCode: '4-2', number: 12 }));
+  clearEnv();
+  const loc = stubLocation('#trial');
+  _resetTrialForTest();
+  assert.equal(isTrial(), false, '名乗りのある端末は体験にしない');
+  assert.equal(getStudent()?.studentId, 's1', '名乗りはそのまま（ふつうの名乗り）');
+  assert.equal(trialBlockedByStudent(), true, '止めたことが SOL の入口に分かる');
+  assert.equal(loc.hash, '', '#trial は URL から消す');
+  assert.equal(ss.get('lak_trial_v1'), undefined, '体験のしるしは付けない');
+  clearEnv();
+});
+
+test('名乗りのある端末では、ほかの値と並んだ trial（#c=..&trial）も、前に付けた体験のしるしも 効かない', () => {
+  const { ls, ss } = stubStorage();
+  ls.set('lak_student_v1', JSON.stringify({ studentId: 's1', joinCode: '4-2', number: 12 }));
+  clearEnv();
+  const loc = stubLocation('#c=4-2&trial');
+  _resetTrialForTest();
+  assert.equal(isTrial(), false);
+  assert.equal(loc.hash, '#c=4-2', 'trial だけ消す');
+  // 体験のタブだったところに、あとから名乗りができた（別のタブで名乗った）→ 読みなおすと体験をやめる
+  ss.set('lak_trial_v1', '1');
+  stubLocation('');
+  _resetTrialForTest();
+  assert.equal(isTrial(), false);
+  assert.equal(ss.get('lak_trial_v1'), undefined);
+  assert.equal(trialBlockedByStudent(), true);
+  clearEnv();
+});
+
+test('名乗りが壊れている・名乗りのない端末は、これまでどおり体験できる（先生の端末・説明会）', () => {
+  const { ls } = stubStorage();
+  ls.set('lak_student_v1', '{broken');
+  clearEnv();
+  stubLocation('#trial');
+  _resetTrialForTest();
+  assert.equal(isTrial(), true);
+  clearEnv();
+  ls.set('lak_student_v1', JSON.stringify({ joinCode: '4-2' }));
+  stubLocation('#trial');
+  _resetTrialForTest();
+  assert.equal(isTrial(), true, 'studentId が無いものは名乗りではない');
   clearEnv();
 });
 
@@ -102,28 +151,73 @@ test('trialAllows: 体験中でなければ いつも使える。体験中は fa
   assert.equal(trialAllows('practice'), true, 'キーが無い＝使える');
   assert.equal(trialAllows(null), true);
   _setPortalConfigForTest(null);
-  assert.equal(trialAllows('boss'), true, 'まだ読めていない＝止めない');
+  assert.equal(trialAllows('boss'), true, 'まだ読んでいる途中＝止めない');
   clearEnv();
 });
 
-test('loadPortalConfig: サーバの値を読み、端末に覚える。読めなければ前の値のまま', async () => {
+test('体験の設定が読めず、きょうの覚えも無いときは、体験の項目を閉じる（通信障害で開けない）', async () => {
+  stubStorage();
+  clearEnv();
+  stubLocation('#trial');
+  _resetTrialForTest();
+  (globalThis as any).fetch = async () => { throw new Error('offline'); };
+  assert.equal(isPortalConfigUnavailable(), false, '読むまでは分からない');
+  const c = await loadPortalConfig({ supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k' });
+  assert.equal(c, null);
+  assert.equal(isPortalConfigUnavailable(), true);
+  assert.equal(trialAllows('practice'), false, '設定が読めない＝ぜんぶ閉じる');
+  assert.equal(trialAllows('boss'), false);
+  // あとで読めたら、設定どおりに
+  (globalThis as any).fetch = async () => ({ ok: true, json: async () => ({ require_join: false, app_id: 'x', trial_listed: true, trial_features: { boss: false } }) });
+  await loadPortalConfig({ supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k' }, { force: true });
+  assert.equal(isPortalConfigUnavailable(), false);
+  assert.equal(trialAllows('practice'), true);
+  assert.equal(trialAllows('boss'), false);
+  clearEnv();
+});
+
+test('loadPortalConfig: サーバの値を読み、端末に覚える。読めなければ きょうの覚えの値のまま', async () => {
   const { ls } = stubStorage();
   stubLocation('');
+  clearEnv();
+  stubLocation('');
   _resetTrialForTest();
-  _setPortalConfigForTest(null);
   let body: any = null;
+  let calls = 0;
   (globalThis as any).fetch = async (_u: string, init: any) => {
+    calls++;
     body = JSON.parse(init.body);
     return { ok: true, json: async () => ({ require_join: true, app_id: 'gaisu', trial_listed: false, trial_features: { test: false } }) } as any;
   };
-  const c = await loadPortalConfig({ supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k' });
+  const cfg = { supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k' };
+  const c = await loadPortalConfig(cfg);
   assert.deepEqual(body, { p_origin: 'https://app.example' });
   assert.deepEqual(c, { requireJoin: true, appId: 'gaisu', trialListed: false, trialFeatures: { test: false } });
-  assert.ok(ls.get('lak_portal_cfg_v1'));
+  assert.ok([...ls.keys()].some((k) => k.startsWith('lak_open_v1|cfg|')), '端末に覚える');
+  // 60秒以内は通信しない
+  await loadPortalConfig(cfg);
+  assert.equal(calls, 1);
   (globalThis as any).fetch = async () => { throw new Error('offline'); };
-  const d = await loadPortalConfig({ supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k' });
+  const d = await loadPortalConfig(cfg, { force: true });
   assert.equal(d, null);
-  assert.equal(getPortalConfig()?.requireJoin, true, '通信が切れても前の値');
+  assert.equal(getPortalConfig()?.requireJoin, true, '通信が切れても きょうの値');
+  assert.equal(isPortalConfigUnavailable(), false);
+  clearEnv();
+});
+
+test('fetchTrialApps: 読めなければ きょう読めた一覧。無ければ null', async () => {
+  stubStorage();
+  clearEnv();
+  const cfg = { supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k' };
+  (globalThis as any).fetch = async () => { throw new Error('offline'); };
+  assert.equal(await fetchTrialApps(cfg), null);
+  _resetOpenCacheForTest();
+  (globalThis as any).fetch = async () => ({ ok: true, json: async () => [{ app_id: 'gaisu', title: 'がい数', subject: '算数', grade: 4, url: 'https://g' }] });
+  const a = await fetchTrialApps(cfg);
+  assert.equal(a?.[0]?.appId, 'gaisu');
+  (globalThis as any).fetch = async () => { throw new Error('offline'); };
+  const b = await fetchTrialApps(cfg, { force: true });
+  assert.equal(b?.[0]?.appId, 'gaisu', '読めなくても、きょう読めた一覧');
   clearEnv();
 });
 
