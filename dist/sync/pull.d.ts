@@ -17,6 +17,12 @@ export interface MySkillRow {
     next_due_ts: number | null;
     last_ts: number | null;
 }
+/**
+ * サーバの1行（端末をまとめた記録）が「熟達（5問れんぞくノーミス）」か。
+ * perfect_streak だけでなく、その行の正解数もあわせて見る（正解が5問に足りない 5 は数えない）。
+ * 画面で「熟達」を数えるときは、perfect_streak >= 5 と直に書かず、これを使う。
+ */
+export declare function isMasteredRow(r: Pick<MySkillRow, 'attempts' | 'corrects' | 'perfect_streak'>): boolean;
 export type MyProgressResult = {
     ok: true;
     rows: MySkillRow[];

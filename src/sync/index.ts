@@ -23,7 +23,7 @@ export type { EventRow } from './events.js';
 export {
   fetchMyProgress, dueFromRows, fetchMyActivity, streakDays, totalsBetween,
   fetchMySkillTotals, weeklyTrend, weekStart,
-  fetchMyTests, testTrend, testModes, fetchMyTestDetail,
+  fetchMyTests, testTrend, testModes, fetchMyTestDetail, isMasteredRow,
 } from './pull.js';
 export type {
   MySkillRow, MyProgressResult, MyActivityRow, MyActivityResult, ActivityTotals,

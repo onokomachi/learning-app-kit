@@ -1,3 +1,12 @@
+import { isMastered } from '../review/scheduler.js';
+/**
+ * サーバの1行（端末をまとめた記録）が「熟達（5問れんぞくノーミス）」か。
+ * perfect_streak だけでなく、その行の正解数もあわせて見る（正解が5問に足りない 5 は数えない）。
+ * 画面で「熟達」を数えるときは、perfect_streak >= 5 と直に書かず、これを使う。
+ */
+export function isMasteredRow(r) {
+    return isMastered({ attempts: r.attempts, corrects: r.corrects, perfectStreak: r.perfect_streak });
+}
 /**
  * 自分の記録を取る。まだ名乗っていなければ空で返す（エラーにしない）。
  * サーバは渡された児童IDの行しか返さないので、他人の記録は取れない。

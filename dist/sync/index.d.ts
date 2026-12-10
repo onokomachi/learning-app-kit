@@ -13,7 +13,7 @@ export { retryDelayMs, jstDay } from './openCache.js';
 export { hasStoredStudent } from './storedStudent.js';
 export { pushEvents, flushEvents, toEventRows, getSentMark, setSentMark, clearSentMark, cleanMissType, cleanMissAnswer } from './events.js';
 export type { EventRow } from './events.js';
-export { fetchMyProgress, dueFromRows, fetchMyActivity, streakDays, totalsBetween, fetchMySkillTotals, weeklyTrend, weekStart, fetchMyTests, testTrend, testModes, fetchMyTestDetail, } from './pull.js';
+export { fetchMyProgress, dueFromRows, fetchMyActivity, streakDays, totalsBetween, fetchMySkillTotals, weeklyTrend, weekStart, fetchMyTests, testTrend, testModes, fetchMyTestDetail, isMasteredRow, } from './pull.js';
 export type { MySkillRow, MyProgressResult, MyActivityRow, MyActivityResult, ActivityTotals, MySkillTotalRow, MySkillTotalsResult, WeekPoint, MyTestRow, MyTestsResult, TestPoint, MyTestStep, } from './pull.js';
 export { isSchoolTime, currentPlayMode, needsPlayModeAsk, setPlayMode, forceSolo, pairChecker, subscribePlayMode, PLAY_MODE_WINDOW_MS, } from './playMode.js';
 export type { PlayMode } from './playMode.js';

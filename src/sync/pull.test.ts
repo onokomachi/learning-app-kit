@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   fetchMyProgress, dueFromRows, type MySkillRow, fetchMyActivity, streakDays, totalsBetween,
   fetchMySkillTotals, weeklyTrend, weekStart,
-  fetchMyTests, testTrend, testModes, type MyTestRow,
+  fetchMyTests, testTrend, testModes, type MyTestRow, isMasteredRow,
 } from './pull.js';
 
 const CFG = { supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k' };
@@ -218,4 +218,12 @@ test('fetchMyTests: 名乗っていなければ何も送らない', async () => 
   const r = await fetchMyTests({ supabaseUrl: 'https://x.co', supabaseKey: 'k' }, null);
   assert.deepEqual(r, { ok: true, rows: [] });
   assert.equal(called, false);
+});
+
+test('isMasteredRow: perfect_streak が 5 でも、正解が5問に足りない行は熟達に数えない', () => {
+  assert.equal(isMasteredRow(row({ attempts: 1, corrects: 1, perfect_streak: 5 })), false);
+  assert.equal(isMasteredRow(row({ attempts: 4, corrects: 4, perfect_streak: 5 })), false);
+  assert.equal(isMasteredRow(row({ attempts: 5, corrects: 5, perfect_streak: 5 })), true);
+  assert.equal(isMasteredRow(row({ attempts: 63, corrects: 62, perfect_streak: 5 })), true);
+  assert.equal(isMasteredRow(row({ attempts: 63, corrects: 62, perfect_streak: 4 })), false);
 });
