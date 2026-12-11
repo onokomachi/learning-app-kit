@@ -17,6 +17,8 @@ const RECORDED_EXTRAS: Record<string, string[]> = {
   ookiikazu: ['mock-test', 'boss-normal', 'boss-hard', 'boss-god', 'boss-hell', 'eh-judge', 'eh-fix'],
   oresen: ['mock-test', 'boss-normal', 'boss-hard', 'boss-god', 'boss-hell', 'eh-judge', 'eh-fix'],
   kakudo: ['mock-test', 'boss-normal', 'boss-hard', 'boss-god', 'boss-hell', 'eh-judge', 'eh-fix'],
+  seitakakkei: ['mock-test', 'boss-normal', 'boss-hard', 'boss-god', 'boss-hell', 'eh-judge', 'eh-fix'],
+  narabekata: ['mock-test', 'boss-normal', 'boss-hard', 'boss-god', 'boss-hell', 'eh-judge', 'eh-fix'],
   suusei: ['mock-test', 'boss-normal', 'boss-hard', 'boss-god', 'boss-hell', 'eh-judge', 'eh-fix'],
   karakuri: ['mock-test', 'boss-normal', 'boss-hard', 'boss-god', 'boss-hell', 'eh-judge', 'fix-rule'],
   kawari: ['mock-test', 'boss-normal', 'boss-hard', 'boss-god'],
