@@ -13,6 +13,7 @@
  *     階段  … 実力の階段を、ひとりで 半分の段 まで登る
  *     ねばり … その単元を ひとりで **3日以上** 練習する
  * - アプリが無い単元（大きい数・折れ線グラフと表・角の大きさ）は はじめから開いている。
+ *   2026-12-11 にこの3つにも単元アプリができたが、`alwaysOpen` で はじめから開いたまま（かけら・バトル1回の数・祠は 下がらない形で アプリのぶんを足す）。
  * - スタミナは各単元アプリの正解1問で1たまる（1つの項目で1日5まで・熟達した項目は半分・ためておけるのは100まで・ペアの時間は半分。
  *   2026-10-25〜 サーバの _sanmon_stamina が決める。dailyCap はもう使っていない）。
  *   SANMON のバトル1回で5使う。SANMON の練習・復習・本番テストはスタミナなしで使える。
@@ -38,10 +39,11 @@ export const SANMON_RULES = {
 };
 /** SANMON の町（はじめ14、2026-10 に 垂直・平行と四角形 を足して15）。並びは SANMON の学習順（MATH_CATEGORIES）と同じ */
 export const SANMON_UNITS = [
-    { key: 'bignum', name: '大きい数のしくみ' },
-    { key: 'graph', name: '折れ線グラフと表' },
+    // 単元アプリができた（2026-12-11）が、はじめから開いている（alwaysOpen）。かけら・バトル1回の数・祠は 下がらないように 足す（下の各関数）
+    { key: 'bignum', name: '大きい数のしくみ', appId: 'ookiikazu', alwaysOpen: true },
+    { key: 'graph', name: '折れ線グラフと表', appId: 'oresen', alwaysOpen: true },
     { key: 'div1', name: 'わり算の筆算(÷1けた)', appId: 'hissan' },
-    { key: 'angle', name: '角の大きさ' },
+    { key: 'angle', name: '角の大きさ', appId: 'kakudo', alwaysOpen: true },
     // 2026-10 に足した町（ヘイコウ台地）。SANMON の問題は このアプリと同じ画面で出す
     { key: 'suihei', name: '垂直・平行と四角形', appId: 'suihei' },
     { key: 'decimal', name: '小数のしくみ', appId: 'syousu', modules: ['place-value', 'number-line', 'decimal-addsub'] },
@@ -63,8 +65,10 @@ function skillsOf(c, modules) {
 export function sanmonUnits(status, catalogs = CATALOGS) {
     const sticky = new Set(status?.opened ?? []);
     return SANMON_UNITS.map((u) => {
-        if (!u.appId)
-            return { key: u.key, name: u.name, always: true, open: true };
+        if (!u.appId || u.alwaysOpen) {
+            const c0 = u.appId ? catalogs[u.appId] : undefined;
+            return { key: u.key, name: u.name, ...(u.appId ? { appId: u.appId, appTitle: c0?.title, appUrl: c0?.url } : {}), always: true, open: true };
+        }
         const c = catalogs[u.appId];
         const rec = status?.apps[u.appId];
         const skills = c ? skillsOf(c, u.modules) : [];
@@ -132,15 +136,28 @@ export function sanmonShards(status, catalogs = CATALOGS) {
         let test = 0;
         let trial = 0;
         let practice = 0;
+        // SANMON の練習ぶん（アプリの無い町と、alwaysOpen の町）
+        const sanmonPractice = () => {
+            const skills = sanmonCatalog ? skillsOf(sanmonCatalog, [u.key]) : [];
+            const done = skills.filter((s) => sanmonMastered.has(s)).length;
+            return skills.length ? Math.floor((SANMON_GROWTH.practiceShardsMax * done) / skills.length) : 0;
+        };
         if (u.appId) {
             const rec = status?.apps[u.appId];
             test = Math.min(SANMON_GROWTH.testShardsMax, rec?.tests[u.testSkill ?? 'mock-test'] ?? 0);
             trial = SANMON_GROWTH.trialMilestones.filter((m) => (rec?.trial ?? 0) + 1e-9 >= m).length;
+            if (u.alwaysOpen) {
+                // 単元アプリができる前から SANMON の練習で かけらをもらっていた町：アプリのぶん と SANMON の練習ぶん の 大きいほう（下がらない）
+                const p = sanmonPractice();
+                if (p > test + trial) {
+                    test = 0;
+                    trial = 0;
+                    practice = p;
+                }
+            }
         }
         else {
-            const skills = sanmonCatalog ? skillsOf(sanmonCatalog, [u.key]) : [];
-            const done = skills.filter((s) => sanmonMastered.has(s)).length;
-            practice = skills.length ? Math.floor((SANMON_GROWTH.practiceShardsMax * done) / skills.length) : 0;
+            practice = sanmonPractice();
         }
         const shards = test + trial + practice;
         return { key: u.key, name: u.name, shards, cap: levelCapFor(shards), from: { test, trial, practice } };
@@ -236,15 +253,11 @@ export function sanmonBattleCost(status, townKey, catalogs = CATALOGS) {
     if (unit && !unit.appId)
         return SANMON_RULES.noAppTownCost;
     const r = sanmonTownMastery(status, townKey, catalogs);
-    if (r == null)
-        return SANMON_RULES.battleCost;
-    if (r >= 1)
-        return 2;
-    if (r >= 0.75)
-        return 3;
-    if (r >= 0.5)
-        return 4;
-    return SANMON_RULES.battleCost;
+    const byMastery = r == null ? SANMON_RULES.battleCost : r >= 1 ? 2 : r >= 0.75 ? 3 : r >= 0.5 ? 4 : SANMON_RULES.battleCost;
+    // alwaysOpen の町（大きい数・折れ線グラフ・角）は 今までの 3 より 高くしない（サーバの _sanmon_town_cost は この3町を 3 に固定）
+    if (unit?.alwaysOpen)
+        return Math.min(SANMON_RULES.noAppTownCost, byMastery);
+    return byMastery;
 }
 /* ------------------------------------------------------------------ */
 /* 体験・おためしのきまり（端末の中だけで数える）                        */
@@ -286,7 +299,8 @@ export function sanmonTrialUnits(mastered, catalogs = CATALOGS) {
     const done = new Set(mastered);
     const sanmon = catalogs[SANMON_APP_ID];
     return SANMON_UNITS.map((u) => {
-        if (!u.appId)
+        // 体験・おためしは 今までどおり（アプリの無い町と同じ：はじめから開く）。単元アプリができても 体験の数え方は変えない
+        if (!u.appId || u.alwaysOpen)
             return { key: u.key, name: u.name, always: true, open: true };
         const c = catalogs[u.appId];
         const skills = sanmon ? skillsOf(sanmon, [u.key]) : [];

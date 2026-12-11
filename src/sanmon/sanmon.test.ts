@@ -175,7 +175,8 @@ test('バトル1回のスタミナ: 町の達成度（サーバの _sanmon_town_
   for (const k of ['bignum', 'graph', 'angle']) assert.equal(sanmonBattleCost(null, k), SANMON_RULES.noAppTownCost);
   assert.equal(sanmonBattleCost(null, null), SANMON_RULES.battleCost);
   assert.equal(sanmonBattleCost(null, 'nowhere'), 5);
-  assert.equal(sanmonTownMastery(null, 'bignum'), null);
+  // 単元アプリができた3町（alwaysOpen）は 達成度が出る（記録が無ければ 0）
+  assert.equal(sanmonTownMastery(null, 'bignum'), 0);
   // 小数の2つの町は、それぞれのモジュールだけで数える
   const dec = all('syousu', ['place-value', 'number-line', 'decimal-addsub']);
   const s2 = { apps: { syousu: { mastered: dec, tests: {}, trial: 0, solo_days: 0 } } };
@@ -368,4 +369,49 @@ test('fetchSanmonStatus: opened_towns を opened に入れ、メーターで開�
   } finally {
     globalThis.fetch = orig;
   }
+});
+
+test('単元アプリができた3町（大きい数・折れ線・角）：アプリ未実施の子の 開閉・かけら・バトル1回の数は 今までと同じ（下がらない）', () => {
+  const NOAPP = { bignum: 'ookiikazu', graph: 'oresen', angle: 'kakudo' } as const;
+  const sanmonSkills = (k: string) => CATALOGS.sanmon!.modules.find((m) => m.module_id === k)!.skills.map((x) => x.skill_id);
+  for (const [key, appId] of Object.entries(NOAPP)) {
+    const unit = SANMON_UNITS.find((u) => u.key === key)!;
+    assert.equal(unit.appId, appId); assert.equal(unit.alwaysOpen, true);
+    assert.ok(CATALOGS[appId]!.skill_count > 0);
+    // 開閉：記録が何も無くても はじめから開いている。メーター（練習・テスト・階段・ねばり）は出さない
+    for (const st of [null, empty]) {
+      const u = sanmonUnits(st).find((x) => x.key === key)!;
+      assert.equal(u.open, true); assert.equal(u.always, true); assert.equal(u.practice, undefined);
+      assert.equal(u.appId, appId);
+    }
+    assert.ok(!sanmonMeterOpenKeys(null).includes(key), 'いちど開いた町として あずけない（もともと開いている）');
+    // 体験・おためしも 今までどおり（はじめから開く）
+    assert.equal(sanmonTrialUnits([]).find((x) => x.key === key)!.open, true);
+    // かけら：アプリ未実施でも、SANMON の練習ぶんは 今までと同じ（前の式）。下がらない
+    const subs = sanmonSkills(key);
+    for (const done of [0, 1, Math.ceil(subs.length / 2), subs.length]) {
+      const st: SanmonStatus = { stamina: 0, earnedToday: 0, apps: { sanmon: { mastered: subs.slice(0, done), tests: {}, trial: 0, solo_days: 0 } } };
+      const before = Math.floor((SANMON_GROWTH.practiceShardsMax * done) / subs.length);
+      const got = sanmonShards(st).find((x) => x.key === key)!;
+      assert.equal(got.shards, before, `${key}: SANMON の練習 ${done} 個のかけら`);
+      assert.equal(got.cap, levelCapFor(before));
+    }
+    // アプリで かけらを積んだら 足りるぶんだけ 増える（アプリのぶんが SANMON の練習ぶんより大きいとき）。小さいときは 下がらない
+    const appRec = { mastered: [], tests: { 'mock-test': 3 }, trial: 0.5, solo_days: 3 };
+    const withApp = sanmonShards({ stamina: 0, earnedToday: 0, apps: { [appId]: appRec } }).find((x) => x.key === key)!;
+    assert.equal(withApp.shards, 3 + 1);
+    const both = sanmonShards({ stamina: 0, earnedToday: 0, apps: { [appId]: appRec, sanmon: { mastered: subs, tests: {}, trial: 0, solo_days: 0 } } }).find((x) => x.key === key)!;
+    assert.equal(both.shards, SANMON_GROWTH.practiceShardsMax, '新旧の大きいほう（足し算にしない）');
+    // バトル1回：記録が無ければ 3（今まで）。アプリを積んでも 3 より高くならず、満点で 2
+    assert.equal(sanmonBattleCost(null, key), 3);
+    assert.equal(sanmonBattleCost({ apps: {} }, key), 3);
+    const skills = CATALOGS[appId]!.modules.flatMap((m) => m.skills.map((x) => x.skill_id));
+    assert.equal(sanmonBattleCost({ apps: { [appId]: { mastered: skills.slice(0, Math.ceil(skills.length / 2)), tests: {}, trial: 0, solo_days: 0 } } }, key), 3);
+    assert.equal(sanmonBattleCost({ apps: { [appId]: { mastered: skills, tests: {}, trial: 0, solo_days: 0 } } }, key), 2);
+    // 祠の熟達（アプリ側）：どちらかで満たす材料として 出る
+    assert.equal(sanmonTownMastery({ apps: { [appId]: { mastered: skills, tests: {}, trial: 0, solo_days: 0 } } }, key), 1);
+  }
+  // ほかの町は そのまま（アプリ未実施は 閉じている・かけら 0・1回 5）
+  assert.equal(sanmonUnits(empty).find((u) => u.key === 'rounding')!.open, false);
+  assert.equal(sanmonBattleCost(null, 'rounding'), 5);
 });

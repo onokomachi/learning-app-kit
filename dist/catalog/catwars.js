@@ -4,9 +4,369 @@ export const catwars = {
     "subject": "ゲーム",
     "grade": 4,
     "url": "https://battlemath04catwars.vercel.app",
-    "generated_at": "2026-11-16",
-    "skill_count": 314,
+    "generated_at": "2026-12-11",
+    "skill_count": 398,
     "modules": [
+        {
+            "module_id": "bignum",
+            "title": "大きい数のしくみ",
+            "skills": [
+                {
+                    "skill_id": "yomi-man",
+                    "label": "万までの 数",
+                    "desc": "数字を 読む・漢字の 数を 数字で 書く",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "yomi-oku",
+                    "label": "億の 数",
+                    "desc": "0が ある 数も 読んだり 書いたり しよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "yomi-chou",
+                    "label": "兆の 数",
+                    "desc": "4けたごとに 区切って 兆まで",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "yomi-table",
+                    "label": "位取り表に 書こう",
+                    "desc": "漢字の 数を 位取り表の ますに 入れよう",
+                    "answer_kind": "table"
+                },
+                {
+                    "skill_id": "yomi-word",
+                    "label": "人口・予算を 数字で",
+                    "desc": "文章の 数を 数字で 書こう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "shikumi-place",
+                    "label": "何の位？ □の位の 数字",
+                    "desc": "位の 名前と 数字を 見つけよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "shikumi-sum",
+                    "label": "合わせた 数",
+                    "desc": "1億を 3こ、1000万を 5こ… 合わせた 数は？",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "shikumi-collect",
+                    "label": "何こ 集めた 数？",
+                    "desc": "1000万を 何こ 集めた 数かな",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "shikumi-view",
+                    "label": "いろいろな 見方",
+                    "desc": "1兆は 1000億の 何こ分？ 1億は 1万の 何倍？",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "shikumi-word",
+                    "label": "文章題（人口・予算）",
+                    "desc": "数の しくみを つかって 考えよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "shikumi-explain",
+                    "label": "正しい 説明は どれ？",
+                    "desc": "数の しくみを 説明した 文を えらぼう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "suuchoku-read",
+                    "label": "目もりを 読もう",
+                    "desc": "億・兆の 数直線の ↓は いくつ？",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "suuchoku-place",
+                    "label": "点を おこう",
+                    "desc": "目もりを タップして 数の 場所を しめそう",
+                    "answer_kind": "place"
+                },
+                {
+                    "skill_id": "suuchoku-scale",
+                    "label": "1目もりは いくつ？",
+                    "desc": "1目もりの 大きさを 自分で 見つけよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "bai-10",
+                    "label": "10倍・100倍・1000倍",
+                    "desc": "位が 左へ ずれるよ",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "bai-tenth",
+                    "label": "10分の1・100分の1",
+                    "desc": "位が 右へ ずれるよ",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "bai-mix",
+                    "label": "もとの数・何倍？",
+                    "desc": "10倍や 10分の1から もとの数を 見つけよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "bai-word",
+                    "label": "文章題（10倍・10分の1）",
+                    "desc": "場面から 考えよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "kurabe-sign",
+                    "label": "数の 大小（けた数が ちがう）",
+                    "desc": "＞ ＜ を えらぼう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "kurabe-sign2",
+                    "label": "数の 大小（けた数が 同じ）",
+                    "desc": "上の位から 順に くらべよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "kurabe-make",
+                    "label": "カードで いちばん 大きい・小さい数",
+                    "desc": "0〜9の カードを ならべよう",
+                    "answer_kind": "cards"
+                },
+                {
+                    "skill_id": "kurabe-near",
+                    "label": "○に いちばん 近い数",
+                    "desc": "カードで ○に 近い数を つくろう",
+                    "answer_kind": "cards"
+                },
+                {
+                    "skill_id": "kurabe-cond",
+                    "label": "条件つきの 数づくり",
+                    "desc": "偶数・5の倍数の 数を つくろう",
+                    "answer_kind": "cards"
+                },
+                {
+                    "skill_id": "keisan-unit",
+                    "label": "億・兆の たし算・ひき算",
+                    "desc": "3億＋5億 のように 単位で 考えよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "keisan-addsub",
+                    "label": "単位が ちがう たし算・ひき算",
+                    "desc": "2兆−8000億 を 数字で 書こう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "keisan-mul",
+                    "label": "○万×○・○億×○",
+                    "desc": "万・億を ひとまとまりと 見よう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "keisan-kufuu",
+                    "label": "0の ある かけ算の くふう",
+                    "desc": "3600×250 を くふうして 計算",
+                    "answer_kind": "kufuu"
+                },
+                {
+                    "skill_id": "keisan-hissan",
+                    "label": "3けた×3けたの 筆算",
+                    "desc": "部分積を 位ごと ずらして 書こう",
+                    "answer_kind": "hissan"
+                },
+                {
+                    "skill_id": "keisan-word",
+                    "label": "文章題（予算・人口）",
+                    "desc": "式を 考えて 計算しよう",
+                    "answer_kind": "q"
+                }
+            ]
+        },
+        {
+            "module_id": "graph",
+            "title": "折れ線グラフと表",
+            "skills": [
+                {
+                    "skill_id": "yomi-axis",
+                    "label": "題・じく・単位",
+                    "desc": "グラフの 題や たて・横の じくが 表す ものを 読もう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "yomi-tick",
+                    "label": "1目もりは いくつ？",
+                    "desc": "1目もりの 大きさを 自分で 見つけよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "yomi-value",
+                    "label": "ある時の 数を 読む",
+                    "desc": "目もりを 数えて、点の 高さを 読もう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "yomi-maxmin",
+                    "label": "いちばん 高い・低い 時",
+                    "desc": "いちばん 大きい・小さい 時を 見つけよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "yomi-diff",
+                    "label": "2つの 時の ちがい",
+                    "desc": "ふえた 数・へった 数を 求めよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "henka-trend",
+                    "label": "ふえる？ へる？ 変わらない？",
+                    "desc": "区間ごとの 変わり方を 言おう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "henka-tap",
+                    "label": "変わり方が 大きい（小さい）区間",
+                    "desc": "線を タップして 見つけよう",
+                    "answer_kind": "seg"
+                },
+                {
+                    "skill_id": "henka-slope",
+                    "label": "線の かたむきと 変わり方",
+                    "desc": "かたむきが 急な ところは どうなる？",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "henka-amount",
+                    "label": "変わった 量は いくつ？",
+                    "desc": "いちばん 変わった 区間の 量を 求めよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "henka-word",
+                    "label": "文章題（変わり方）",
+                    "desc": "グラフから 変わり方を 読みとろう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "kaku-scale",
+                    "label": "1目もりを きめよう",
+                    "desc": "データが のる 目もりを えらぼう・まちがった 目もりを 見つけよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "kaku-dots",
+                    "label": "点を うとう",
+                    "desc": "表の とおりに 方眼を タップして 点を うとう",
+                    "answer_kind": "plot"
+                },
+                {
+                    "skill_id": "kaku-line",
+                    "label": "点を うって 線で むすぼう",
+                    "desc": "点を うったら、左から じゅんに 線で むすぼう",
+                    "answer_kind": "plot"
+                },
+                {
+                    "skill_id": "kaku-full",
+                    "label": "目もり → 点 → 線 → 題",
+                    "desc": "グラフを はじめから さいごまで かこう",
+                    "answer_kind": "plot"
+                },
+                {
+                    "skill_id": "kaku-use",
+                    "label": "かいて 読もう（活用）",
+                    "desc": "表から グラフを かいて、変わり方を 読もう",
+                    "answer_kind": "plot"
+                },
+                {
+                    "skill_id": "kufuu-wave",
+                    "label": "波線（〰）の グラフを 読む",
+                    "desc": "0から はじまらない グラフを 読もう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "kufuu-omit",
+                    "label": "どこを 省くと よい？",
+                    "desc": "変わり方が 見やすい 目もりを えらぼう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "kufuu-two",
+                    "label": "目もりの ちがう 2つの グラフ",
+                    "desc": "かたむきだけで くらべない",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "kufuu-word",
+                    "label": "文章題（グラフの くふう）",
+                    "desc": "目もりに 気をつけて 考えよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "erabu-choose",
+                    "label": "棒グラフ？ 折れ線グラフ？",
+                    "desc": "調べたい ことに 合う グラフを えらぼう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "erabu-axis",
+                    "label": "左右の じくを 見わけよう",
+                    "desc": "折れ線と 棒は どちらの 目もりで 読む？",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "erabu-combo",
+                    "label": "組み合わせグラフを 読む",
+                    "desc": "気温（折れ線）と 降水量（棒）を 読もう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "erabu-explain",
+                    "label": "正しい 説明は どれ？",
+                    "desc": "グラフ・表の 見方を 説明した 文を えらぼう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "erabu-word",
+                    "label": "文章題（組み合わせグラフ）",
+                    "desc": "2つの グラフを つなげて 考えよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "hyou-read",
+                    "label": "二次元の 表を 読む",
+                    "desc": "たて・横の 見方で ますを 読もう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "hyou-find",
+                    "label": "いちばん 多い 組・合計の 確かめ",
+                    "desc": "表から 気づいた ことを 言おう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "hyou-total",
+                    "label": "合計・あいている ますを 求める",
+                    "desc": "たて・横の 合計から 考えよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "hyou-tally",
+                    "label": "カードを 数えて 表に まとめる",
+                    "desc": "1まいずつ 表の ますに 数えよう（正の字）",
+                    "answer_kind": "tally"
+                },
+                {
+                    "skill_id": "hyou-word",
+                    "label": "文章題（人数の 表）",
+                    "desc": "表を つかって 人数を 考えよう",
+                    "answer_kind": "q"
+                }
+            ]
+        },
         {
             "module_id": "div1",
             "title": "わり算の筆算(÷1けた)",
@@ -184,6 +544,168 @@ export const catwars = {
                     "label": "大きな数の もんだい",
                     "desc": "2けたで わる 文章題",
                     "answer_kind": "?"
+                }
+            ]
+        },
+        {
+            "module_id": "angle",
+            "title": "角の大きさ",
+            "skills": [
+                {
+                    "skill_id": "imi-hiraki",
+                    "label": "角の 大きさ くらべ",
+                    "desc": "辺の ひらきぐあいで くらべよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "imi-nagasa",
+                    "label": "辺の 長さと 角",
+                    "desc": "辺を のばしたら 角は 大きくなる？",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "imi-choku",
+                    "label": "直角 いくつ分",
+                    "desc": "90°・180°・270°・360° を 直角で 考えよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "imi-kaiten",
+                    "label": "半回転・1回転",
+                    "desc": "180°と 360°の 角を 見わけよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "imi-kentou",
+                    "label": "見当づけ",
+                    "desc": "直角より 大きい？ およそ 何度？",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "imi-explain",
+                    "label": "正しい 説明は どれ？",
+                    "desc": "角の 大きさの 説明を えらぼう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "hakaru-scale",
+                    "label": "内がわ？ 外がわ？",
+                    "desc": "0°の 線から 数える 目もりを えらぼう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "hakaru-read",
+                    "label": "目もりを 読もう",
+                    "desc": "分度器の 目もりを 読んで 答えよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "hakaru-measure",
+                    "label": "分度器を あわせて はかろう",
+                    "desc": "中心・0°の 線・目もりを じゅんに きめよう",
+                    "answer_kind": "measure"
+                },
+                {
+                    "skill_id": "hakaru-order",
+                    "label": "はかる 手順",
+                    "desc": "分度器で はかる じゅんばんを えらぼう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "ookii-plus",
+                    "label": "180°＋○°",
+                    "desc": "一直線より 大きい 角を 求めよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "ookii-minus",
+                    "label": "360°−○°",
+                    "desc": "1回転から のこりを 求めよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "ookii-which",
+                    "label": "式を えらぼう",
+                    "desc": "大きい 角を 求める 式は どれ？",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "ookii-measure",
+                    "label": "分度器と 計算",
+                    "desc": "小さい 角を はかって 大きい 角を 求めよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "kaku-angle",
+                    "label": "角を かこう",
+                    "desc": "分度器で 指定の 角を かこう",
+                    "answer_kind": "draw"
+                },
+                {
+                    "skill_id": "kaku-reflex",
+                    "label": "180°より 大きい 角を かこう",
+                    "desc": "180°＋○° や 360°−○° で かこう",
+                    "answer_kind": "draw"
+                },
+                {
+                    "skill_id": "kaku-tri",
+                    "label": "三角形を かこう",
+                    "desc": "1つの 辺と 両はしの 角から かこう",
+                    "answer_kind": "draw"
+                },
+                {
+                    "skill_id": "kaku-order",
+                    "label": "かき方の 手順",
+                    "desc": "かく じゅんばんを えらぼう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "jougi-know",
+                    "label": "三角じょうぎの 角",
+                    "desc": "30°・60°・90° と 45°・45°・90°",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "jougi-add",
+                    "label": "ならべた 角",
+                    "desc": "2まいを ならべて できる 角",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "jougi-sub",
+                    "label": "重ねた 角",
+                    "desc": "2まいを 重ねて できる 角",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "jougi-make",
+                    "label": "つくれる 角は？",
+                    "desc": "組み合わせて つくれる 角を えらぼう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "keisan-line",
+                    "label": "一直線（180°−○°）",
+                    "desc": "一直線の 角から のこりを 求めよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "keisan-cross",
+                    "label": "向かい合う 角",
+                    "desc": "交わる 2本の 直線の 角を 求めよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "keisan-around",
+                    "label": "1回転（360°−○°）",
+                    "desc": "1点の まわりの 角を 求めよう",
+                    "answer_kind": "q"
+                },
+                {
+                    "skill_id": "keisan-clock",
+                    "label": "時計の はり",
+                    "desc": "長針と 短針の 角を 求めよう",
+                    "answer_kind": "q"
                 }
             ]
         },
