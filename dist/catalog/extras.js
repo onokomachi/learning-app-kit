@@ -76,6 +76,9 @@ export const APP_EXTRA_MODULES = {
         }],
     bai: [EH_JUDGE_FIX],
     gaisu: [EH_JUDGE_FIX],
+    ookiikazu: [EH_JUDGE_FIX],
+    oresen: [EH_JUDGE_FIX],
+    kakudo: [EH_JUDGE_FIX],
     suusei: [EH_JUDGE_FIX],
     karakuri: [{
             module_id: 'error-hunter',
