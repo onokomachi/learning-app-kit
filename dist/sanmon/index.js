@@ -13,7 +13,7 @@
  *     階段  … 実力の階段を、ひとりで 半分の段 まで登る
  *     ねばり … その単元を ひとりで **3日以上** 練習する
  * - アプリが無い単元（大きい数・折れ線グラフと表・角の大きさ）は はじめから開いている。
- *   2026-12-11 にこの3つにも単元アプリができたが、`alwaysOpen` で はじめから開いたまま（かけら・バトル1回の数・祠は 下がらない形で アプリのぶんを足す）。
+ *   2026-12-11 にこの3つにも単元アプリができたが、`alwaysOpen` で はじめから開いたまま（かけら・祠は 下がらない形で アプリのぶんを足す。バトル1回は 3 固定のまま）。
  * - スタミナは各単元アプリの正解1問で1たまる（1つの項目で1日5まで・熟達した項目は半分・ためておけるのは100まで・ペアの時間は半分。
  *   2026-10-25〜 サーバの _sanmon_stamina が決める。dailyCap はもう使っていない）。
  *   SANMON のバトル1回で5使う。SANMON の練習・復習・本番テストはスタミナなしで使える。
@@ -39,7 +39,7 @@ export const SANMON_RULES = {
 };
 /** SANMON の町（はじめ14、2026-10 に 垂直・平行と四角形 を足して15）。並びは SANMON の学習順（MATH_CATEGORIES）と同じ */
 export const SANMON_UNITS = [
-    // 単元アプリができた（2026-12-11）が、はじめから開いている（alwaysOpen）。かけら・バトル1回の数・祠は 下がらないように 足す（下の各関数）
+    // 単元アプリができた（2026-12-11）が、はじめから開いている（alwaysOpen）。かけら・祠は 下がらないように 足す。バトル1回は 3 固定（下の各関数）
     { key: 'bignum', name: '大きい数のしくみ', appId: 'ookiikazu', alwaysOpen: true },
     { key: 'graph', name: '折れ線グラフと表', appId: 'oresen', alwaysOpen: true },
     { key: 'div1', name: 'わり算の筆算(÷1けた)', appId: 'hissan' },
@@ -250,14 +250,11 @@ export function sanmonTownMastery(status, townKey, catalogs = CATALOGS) {
  */
 export function sanmonBattleCost(status, townKey, catalogs = CATALOGS) {
     const unit = townKey ? SANMON_UNITS.find((u) => u.key === townKey) : undefined;
-    if (unit && !unit.appId)
+    // alwaysOpen の町（大きい数・折れ線グラフ・角）は 今までどおり 3 固定（サーバの _sanmon_town_cost も この3町を 3 に固定。画面とサーバをずらさない）
+    if (unit && (!unit.appId || unit.alwaysOpen))
         return SANMON_RULES.noAppTownCost;
     const r = sanmonTownMastery(status, townKey, catalogs);
-    const byMastery = r == null ? SANMON_RULES.battleCost : r >= 1 ? 2 : r >= 0.75 ? 3 : r >= 0.5 ? 4 : SANMON_RULES.battleCost;
-    // alwaysOpen の町（大きい数・折れ線グラフ・角）は 今までの 3 より 高くしない（サーバの _sanmon_town_cost は この3町を 3 に固定）
-    if (unit?.alwaysOpen)
-        return Math.min(SANMON_RULES.noAppTownCost, byMastery);
-    return byMastery;
+    return r == null ? SANMON_RULES.battleCost : r >= 1 ? 2 : r >= 0.75 ? 3 : r >= 0.5 ? 4 : SANMON_RULES.battleCost;
 }
 /* ------------------------------------------------------------------ */
 /* 体験・おためしのきまり（端末の中だけで数える）                        */

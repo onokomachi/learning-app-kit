@@ -402,12 +402,12 @@ test('単元アプリができた3町（大きい数・折れ線・角）：ア�
     assert.equal(withApp.shards, 3 + 1);
     const both = sanmonShards({ stamina: 0, earnedToday: 0, apps: { [appId]: appRec, sanmon: { mastered: subs, tests: {}, trial: 0, solo_days: 0 } } }).find((x) => x.key === key)!;
     assert.equal(both.shards, SANMON_GROWTH.practiceShardsMax, '新旧の大きいほう（足し算にしない）');
-    // バトル1回：記録が無ければ 3（今まで）。アプリを積んでも 3 より高くならず、満点で 2
+    // バトル1回：今までどおり 3 固定（サーバの _sanmon_town_cost と同じ。画面とサーバをずらさない）
     assert.equal(sanmonBattleCost(null, key), 3);
     assert.equal(sanmonBattleCost({ apps: {} }, key), 3);
     const skills = CATALOGS[appId]!.modules.flatMap((m) => m.skills.map((x) => x.skill_id));
     assert.equal(sanmonBattleCost({ apps: { [appId]: { mastered: skills.slice(0, Math.ceil(skills.length / 2)), tests: {}, trial: 0, solo_days: 0 } } }, key), 3);
-    assert.equal(sanmonBattleCost({ apps: { [appId]: { mastered: skills, tests: {}, trial: 0, solo_days: 0 } } }, key), 2);
+    assert.equal(sanmonBattleCost({ apps: { [appId]: { mastered: skills, tests: {}, trial: 0, solo_days: 0 } } }, key), 3);
     // 祠の熟達（アプリ側）：どちらかで満たす材料として 出る
     assert.equal(sanmonTownMastery({ apps: { [appId]: { mastered: skills, tests: {}, trial: 0, solo_days: 0 } } }, key), 1);
   }
