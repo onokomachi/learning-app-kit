@@ -20,6 +20,8 @@ import { gaisu } from './gaisu.js';
 import { ookiikazu } from './ookiikazu.js';
 import { oresen } from './oresen.js';
 import { kakudo } from './kakudo.js';
+import { seitakakkei } from './seitakakkei.js';
+import { narabekata } from './narabekata.js';
 import { hissan } from './hissan.js';
 import { kakudaizu } from './kakudaizu.js';
 import { karakuri } from './karakuri.js';
@@ -69,7 +71,7 @@ function withExtras(c: AppCatalog): AppCatalog {
 
 /** app_id → カタログ。新しいアプリはここに足す。 */
 export const CATALOGS: Record<string, AppCatalog> = Object.fromEntries(
-  [hitotsunohana, gongitsune, upandloose, shiroiboushi, tsunagi, suihei, bai, gaisu, hissan, kakudaizu, karakuri, kawari, suusei, syousu, hirei, data, oyoso, bunsuuSeisuu, bunsuuTasizanHikizan, bunsuuKakewari, hitosono, menseki, heikin, eigo4, bunsuu4, menseki4, rippoutai, taiseki, sanmon, syousu5, kougeihin, catwars, yujo, ookiikazu, oresen, kakudo]
+  [hitotsunohana, gongitsune, upandloose, shiroiboushi, tsunagi, suihei, bai, gaisu, hissan, kakudaizu, karakuri, kawari, suusei, syousu, hirei, data, oyoso, bunsuuSeisuu, bunsuuTasizanHikizan, bunsuuKakewari, hitosono, menseki, heikin, eigo4, bunsuu4, menseki4, rippoutai, taiseki, sanmon, syousu5, kougeihin, catwars, yujo, ookiikazu, oresen, kakudo, seitakakkei, narabekata]
     .map(withExtras)
     .map((c) => [c.app_id, c]),
 );
