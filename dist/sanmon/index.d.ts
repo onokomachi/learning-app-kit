@@ -70,6 +70,12 @@ export interface SanmonStatus {
     towns?: Record<string, number>;
     earnedToday: number;
     apps: Record<string, SanmonAppRecord>;
+    /**
+     * いちど開いた町の key（SANMON_UNITS の key。2026-12-11 先生と決めた「いちど開いた町は、あとで練習で まちがえても閉じない」）。
+     * サーバの sanmon_status が opened_towns で返す（表 sanmon_town_open）。fetchSanmonStatus が この名前に入れる。
+     * サーバがまだ返さないとき・読めなかったときは 無い（＝今までどおり メーターだけで決める）。
+     */
+    opened?: string[];
 }
 export interface Meter {
     have: number;
@@ -93,6 +99,11 @@ export interface SanmonUnitProgress {
 }
 /** 町ごとの「あと どれだけ」。判定はこの関数だけでする */
 export declare function sanmonUnits(status: SanmonStatus | null, catalogs?: Record<string, AppCatalog>): SanmonUnitProgress[];
+/**
+ * メーターだけで決めたとき（sticky なし）に 開いている町の key。サーバに「ここまで開いた」と知らせる材料。
+ * sanmonUnits(status) は 今 開いている町（いちど開いた町をふくむ）。これは いちど開いた町を 数に入れない版。
+ */
+export declare function sanmonMeterOpenKeys(status: SanmonStatus | null, catalogs?: Record<string, AppCatalog>): string[];
 /**
  * 単元の「かけら」とレベルの上限の数え方（2026-10 先生と決めた）。
  *
@@ -140,12 +151,7 @@ export declare function fetchSanmonStatus(config: ResolveConfig, studentId: stri
     message: string;
 } | {
     ok: true;
-    status: {
-        stamina: number;
-        earnedToday: number;
-        apps: Record<string, SanmonAppRecord>;
-        towns: Record<string, number>;
-    };
+    status: SanmonStatus;
 }>;
 /** その町で使えるスタミナ（町＋共通）。町の key は SANMON_UNITS の key。アプリの無い町は共通だけ */
 export declare function staminaForTown(status: Pick<SanmonStatus, 'stamina' | 'towns'> | null | undefined, townKey: string | null | undefined): {

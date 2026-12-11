@@ -61,6 +61,7 @@ function skillsOf(c, modules) {
 }
 /** 町ごとの「あと どれだけ」。判定はこの関数だけでする */
 export function sanmonUnits(status, catalogs = CATALOGS) {
+    const sticky = new Set(status?.opened ?? []);
     return SANMON_UNITS.map((u) => {
         if (!u.appId)
             return { key: u.key, name: u.name, always: true, open: true };
@@ -75,10 +76,19 @@ export function sanmonUnits(status, catalogs = CATALOGS) {
         const days = meter(rec?.solo_days ?? 0, SANMON_RULES.soloDays);
         return {
             key: u.key, name: u.name, appId: u.appId, appTitle: c?.title, appUrl: c?.url,
-            always: false, open: practice.done && test.done && trial.done && days.done,
+            // いちど開いた町は 開いたまま（練習で まちがえて 熟達が 7割を 下回っても 閉じない。メーターは いまの数のまま出す）
+            always: false, open: sticky.has(u.key) || (practice.done && test.done && trial.done && days.done),
             practice, test, trial, days,
         };
     });
+}
+/**
+ * メーターだけで決めたとき（sticky なし）に 開いている町の key。サーバに「ここまで開いた」と知らせる材料。
+ * sanmonUnits(status) は 今 開いている町（いちど開いた町をふくむ）。これは いちど開いた町を 数に入れない版。
+ */
+export function sanmonMeterOpenKeys(status, catalogs = CATALOGS) {
+    const units = sanmonUnits(status ? { ...status, opened: [] } : status, catalogs);
+    return units.filter((u) => !u.always && u.open).map((u) => u.key);
 }
 /**
  * 実力の階段の段の数（記録の floors と同じ）。メーターを「段」で見せるためだけに使う。
@@ -158,13 +168,36 @@ async function rpc(config, fn, body) {
         return { ok: false, message: 'ネットに つながっていないようです' };
     }
 }
+/** いちど開いた町を、サーバにあずけた（このページの中で）町。同じ組を何度も送らない */
+const reportedOpen = new Set();
+/**
+ * メーターで開いている町のうち、サーバがまだ「いちど開いた」と覚えていない町を、1回の通信であずける（2026-12-11）。
+ * 失敗しても なにもしない（SQL をまだ流していない・つながらない、など）。同じページでは 同じ町を 二度送らない。
+ */
+function reportOpenTowns(config, studentId, status) {
+    try {
+        const known = new Set(status.opened ?? []);
+        const fresh = sanmonMeterOpenKeys(status).filter((k) => !known.has(k) && !reportedOpen.has(`${studentId}:${k}`));
+        if (fresh.length === 0)
+            return;
+        for (const k of fresh)
+            reportedOpen.add(`${studentId}:${k}`);
+        void rpc(config, 'sanmon_town_open_mark', { p_student_id: studentId, p_towns: fresh });
+    }
+    catch { /* あずけられなくても、次の読みこみでまた試す */ }
+}
 /** スタミナと、町を開ける判定に使う記録を読む */
 export async function fetchSanmonStatus(config, studentId) {
     const r = await rpc(config, 'sanmon_status', { p_student_id: studentId });
     if (!r.ok)
         return r;
     const d = r.data;
-    return { ok: true, status: { stamina: d.stamina ?? 0, earnedToday: d.earned_today ?? 0, apps: d.apps ?? {}, towns: d.towns ?? {} } };
+    const status = { stamina: d.stamina ?? 0, earnedToday: d.earned_today ?? 0, apps: d.apps ?? {}, towns: d.towns ?? {} };
+    // サーバが opened_towns を返すとき（SQL を流したあと）だけ opened を付ける。返さないときは 今までどおり メーターだけ
+    if (Array.isArray(d.opened_towns))
+        status.opened = d.opened_towns.filter((k) => typeof k === 'string');
+    reportOpenTowns(config, studentId, status);
+    return { ok: true, status };
 }
 /** その町で使えるスタミナ（町＋共通）。町の key は SANMON_UNITS の key。アプリの無い町は共通だけ */
 export function staminaForTown(status, townKey) {

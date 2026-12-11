@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SANMON_TRIAL_RULES, sanmonTrialUnits, sanmonTrialEarn, sanmonTownOfSubtopic, sanmonBattleCost, sanmonTownMastery, SCHOOL_HOURS_MODES, SCHOOL_HOURS_DEFAULT, SANMON_MODES_DEFAULT_CLOSED, SANMON_RULES, isSchoolHoursLocked, staminaForTown, sanmonTownKeyOf, sanmonUnits, openUnitKeys, SANMON_UNITS, SANMON_MODES, isModeOpen, modeLockMessage, inSchoolHoursLocal, offlineModes, sanmonShards, levelCapFor, SANMON_GROWTH, type SanmonStatus, type SanmonModes, type SanmonModeKey } from './index.js';
+import { SANMON_TRIAL_RULES, sanmonTrialUnits, sanmonTrialEarn, sanmonTownOfSubtopic, sanmonBattleCost, sanmonTownMastery, SCHOOL_HOURS_MODES, SCHOOL_HOURS_DEFAULT, SANMON_MODES_DEFAULT_CLOSED, SANMON_RULES, isSchoolHoursLocked, staminaForTown, sanmonTownKeyOf, sanmonUnits, sanmonMeterOpenKeys, openUnitKeys, fetchSanmonStatus, SANMON_UNITS, SANMON_MODES, isModeOpen, modeLockMessage, inSchoolHoursLocal, offlineModes, sanmonShards, levelCapFor, SANMON_GROWTH, type SanmonStatus, type SanmonModes, type SanmonModeKey } from './index.js';
 import { CATALOGS } from '../catalog/index.js';
 
 const empty: SanmonStatus = { stamina: 0, earnedToday: 0, apps: {} };
@@ -309,4 +309,63 @@ test('体験: 町のスタミナは50で切る（切れた分は項目の1日の
   assert.deepEqual(sanmonTrialEarn({ earnedToday: 0, mastered: false, stamina: 49 }), { gain: 1, earnedToday: 1, stamina: 50 });
   assert.deepEqual(sanmonTrialEarn({ earnedToday: 2, mastered: false, stamina: 50 }), { gain: 0, earnedToday: 2, stamina: 50 });
   assert.deepEqual(sanmonTrialEarn({ earnedToday: 0, mastered: true, stamina: 49.75 }), { gain: 0.25, earnedToday: 0.25, stamina: 50 });
+});
+
+test('いちど開いた町は、練習で まちがえて メーターが下がっても 閉じない（opened）', () => {
+  const c = CATALOGS.gaisu;
+  const all = c.modules.flatMap((m) => m.skills.map((s) => s.skill_id));
+  const full = { mastered: all, tests: { 'mock-test': 3 }, trial: 0.5, solo_days: 3 };
+  const open = { ...empty, apps: { gaisu: full } };
+  assert.ok(sanmonMeterOpenKeys(open).includes('rounding'), 'メーターで開いている町を数える');
+  // 熟達が ぜんぶ 0 に もどった（まちがえて perfect_streak が 0）
+  const dropped: SanmonStatus = { ...empty, apps: { gaisu: { ...full, mastered: [] } } };
+  assert.equal(sanmonUnits(dropped).find((u) => u.key === 'rounding')!.open, false, 'opened が無ければ 今までどおり 閉じる');
+  const sticky: SanmonStatus = { ...dropped, opened: ['rounding'] };
+  const u = sanmonUnits(sticky).find((x) => x.key === 'rounding')!;
+  assert.equal(u.open, true, 'opened に あれば 開いたまま');
+  assert.equal(u.practice!.have, 0, 'メーターは いまの数のまま');
+  assert.equal(sanmonMeterOpenKeys(sticky).includes('rounding'), false, 'sticky は メーターの数に入れない');
+  // ほかの町は ひらかない
+  assert.equal(sanmonUnits(sticky).filter((x) => x.open && !['angle', 'bignum', 'graph', 'rounding'].includes(x.key)).length, 0);
+  // opened が 空・未定義でも 落ちない
+  assert.equal(sanmonUnits({ ...empty, opened: [] }).filter((x) => x.open).length, 3);
+});
+
+test('fetchSanmonStatus: opened_towns を opened に入れ、メーターで開いて いて まだ あずけていない町だけ sanmon_town_open_mark で送る', async () => {
+  const c = CATALOGS.gaisu;
+  const all = c.modules.flatMap((m) => m.skills.map((s) => s.skill_id));
+  const apps = { gaisu: { mastered: all, tests: { 'mock-test': 3 }, trial: 0.5, solo_days: 3 } };
+  const calls: { fn: string; body: any }[] = [];
+  const orig = globalThis.fetch;
+  let reply: any = { stamina: 1, earned_today: 0, apps, towns: {} };
+  globalThis.fetch = (async (url: any, init: any) => {
+    const fn = String(url).split('/rpc/')[1];
+    calls.push({ fn, body: JSON.parse(init.body) });
+    return { ok: true, status: 200, json: async () => (fn === 'sanmon_status' ? reply : {}) } as any;
+  }) as any;
+  try {
+    const cfg = { supabaseUrl: 'https://x.test', supabaseKey: 'k' } as any;
+    // サーバが opened_towns を まだ返さない（SQL 前）: opened は 付かず、メーターで開いた町を あずける
+    const r1 = await fetchSanmonStatus(cfg, 'stu-sticky-1');
+    assert.ok(r1.ok);
+    if (r1.ok) assert.equal(r1.status.opened, undefined);
+    await new Promise((r) => setTimeout(r, 0));
+    const mark = calls.filter((x) => x.fn === 'sanmon_town_open_mark');
+    assert.equal(mark.length, 1);
+    assert.equal(mark[0].body.p_student_id, 'stu-sticky-1');
+    assert.deepEqual(mark[0].body.p_towns, ['rounding']);
+    // 同じページで もう一度: 二度は あずけない
+    await fetchSanmonStatus(cfg, 'stu-sticky-1');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(calls.filter((x) => x.fn === 'sanmon_town_open_mark').length, 1);
+    // サーバが opened_towns を返す（すでに覚えている）: opened に入り、あずけない
+    reply = { stamina: 1, earned_today: 0, apps, towns: {}, opened_towns: ['rounding'] };
+    const r2 = await fetchSanmonStatus(cfg, 'stu-sticky-2');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(r2.ok);
+    if (r2.ok) assert.deepEqual(r2.status.opened, ['rounding']);
+    assert.equal(calls.filter((x) => x.fn === 'sanmon_town_open_mark' && x.body.p_student_id === 'stu-sticky-2').length, 0);
+  } finally {
+    globalThis.fetch = orig;
+  }
 });
