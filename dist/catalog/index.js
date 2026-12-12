@@ -14,6 +14,8 @@ import { seitakakkei } from './seitakakkei.js';
 import { narabekata } from './narabekata.js';
 import { wariai } from './wariai.js';
 import { ennomenseki } from './ennomenseki.js';
+import { obigraph } from './obigraph.js';
+import { kakutaiseki } from './kakutaiseki.js';
 import { hissan } from './hissan.js';
 import { kakudaizu } from './kakudaizu.js';
 import { karakuri } from './karakuri.js';
@@ -62,7 +64,7 @@ function withExtras(c) {
     return { ...c, extra_modules: [...merged.values()] };
 }
 /** app_id → カタログ。新しいアプリはここに足す。 */
-export const CATALOGS = Object.fromEntries([hitotsunohana, gongitsune, upandloose, shiroiboushi, tsunagi, suihei, bai, gaisu, hissan, kakudaizu, karakuri, kawari, suusei, syousu, hirei, data, oyoso, bunsuuSeisuu, bunsuuTasizanHikizan, bunsuuKakewari, hitosono, menseki, heikin, eigo4, bunsuu4, menseki4, rippoutai, taiseki, sanmon, syousu5, kougeihin, catwars, yujo, ookiikazu, oresen, kakudo, seitakakkei, narabekata, wariai, ennomenseki]
+export const CATALOGS = Object.fromEntries([hitotsunohana, gongitsune, upandloose, shiroiboushi, tsunagi, suihei, bai, gaisu, hissan, kakudaizu, karakuri, kawari, suusei, syousu, hirei, data, oyoso, bunsuuSeisuu, bunsuuTasizanHikizan, bunsuuKakewari, hitosono, menseki, heikin, eigo4, bunsuu4, menseki4, rippoutai, taiseki, sanmon, syousu5, kougeihin, catwars, yujo, ookiikazu, oresen, kakudo, seitakakkei, narabekata, wariai, ennomenseki, obigraph, kakutaiseki]
     .map(withExtras)
     .map((c) => [c.app_id, c]));
 /** 登録済みのアプリ一覧（ダッシュボードの単元セレクタなどに使う） */

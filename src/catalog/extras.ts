@@ -112,6 +112,8 @@ export const APP_EXTRA_MODULES: Record<string, ModuleEntry[]> = {
   narabekata: [EH_JUDGE_FIX],
   wariai: [EH_JUDGE_FIX],
   ennomenseki: [EH_JUDGE_FIX],
+  obigraph: [EH_JUDGE_FIX],
+  kakutaiseki: [EH_JUDGE_FIX],
   suusei: [EH_JUDGE_FIX],
 
   karakuri: [{
