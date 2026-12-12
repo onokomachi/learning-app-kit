@@ -85,6 +85,8 @@ export const APP_EXTRA_MODULES = {
     ennomenseki: [EH_JUDGE_FIX],
     obigraph: [EH_JUDGE_FIX],
     kakutaiseki: [EH_JUDGE_FIX],
+    kakuchu: [EH_JUDGE_FIX],
+    mojishiki: [EH_JUDGE_FIX],
     suusei: [EH_JUDGE_FIX],
     karakuri: [{
             module_id: 'error-hunter',
