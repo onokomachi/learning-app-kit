@@ -116,6 +116,8 @@ export const APP_EXTRA_MODULES: Record<string, ModuleEntry[]> = {
   kakutaiseki: [EH_JUDGE_FIX],
   kakuchu: [EH_JUDGE_FIX],
   mojishiki: [EH_JUDGE_FIX],
+  goudou: [EH_JUDGE_FIX],
+  taisyou: [EH_JUDGE_FIX],
   suusei: [EH_JUDGE_FIX],
 
   karakuri: [{
