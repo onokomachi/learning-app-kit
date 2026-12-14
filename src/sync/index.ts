@@ -31,6 +31,14 @@ export type {
   MyTestRow, MyTestsResult, TestPoint, MyTestStep,
 } from './pull.js';
 export {
+  loadDueSkills, peekDueSkills, isForgetting, dueByApp, dueForApps, dueRetryDelayMs, DUE_FRESH_MS,
+} from './dueCache.js';
+export type { DueItem, DueKind, DueResult, LoadDueOptions } from './dueCache.js';
+export {
+  loadClassWeekGoal, peekClassWeekGoal, goalFromCounts, CLASS_WEEK_GOAL_PER_MEMBER,
+} from './classGoal.js';
+export type { ClassWeekGoal } from './classGoal.js';
+export {
   isSchoolTime, currentPlayMode, needsPlayModeAsk, setPlayMode, forceSolo,
   pairChecker, subscribePlayMode, PLAY_MODE_WINDOW_MS,
 } from './playMode.js';

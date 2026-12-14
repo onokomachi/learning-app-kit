@@ -28,6 +28,9 @@
 **開け閉めの読み取りは「読めないときは閉じる」（2026-12-10〜。`sync/openCache.ts`）**: 単元の鍵（`fetchClosedApps`・`checkAppOpen`・`AppAccessGate`）・モードの鍵（`fetchSanmonModes`。平日モード・番号ごとの停止を含む）・ポータルの設定（`loadPortalConfig`。体験の項目）・体験に出すアプリ（`fetchTrialApps`）は、読めたら学級・番号ごとに端末へ覚え（日本時間で日付が変わるまで有効・60秒（モードは30秒）は通信しない・失敗は5秒→最大2分で間をのばす）、読めないときは**きょうの覚え、無ければ閉じる**（`unknown`・`null`・`_unavailable`）。「読めなければ開く」に戻さない。名乗っていない子（おためし・デモ）は開け閉めを読まないので今までどおり。平日モードの時刻は覚えた `active` を信じず端末の時計でやりなおす（`offlineModes`）。
 **学級コードで名乗った端末では、体験（`#trial`）にならない**（2026-12-10〜。`isTrial()` は `lak_student_v1` が localStorage にあれば false。止めたことは `trialBlockedByStudent()` で分かる。SOL の体験の入口はそれで「この たんまつでは たいけんは つかえないよ」を出す）。体験の URL から名乗りをやり直して鍵・記録の送信を回避させないため。
 
+**わすれかけ（2026-12-14〜。`sync/dueCache.ts`・`react/useDueSkills`・`ForgettingChip`）**: `loadDueSkills(config, studentId)` が `my_skill_state` を読み、期限が来た項目を `kind`（熟達ずみ＝`forgetting`／まだ＝`weak`）つきで返す。**30分（±20%）は通信しない**・日本時間で日付が変わったら読みなおす・失敗は 5秒→最大10分の間・同時は1本・名乗っていない／体験中は通信 0 件・読めないときは覚え（無ければ空＋`ok:false`）。ゲームは `dueForApps` で自分が出せる単元だけにしぼる。固定の `setInterval` を足さない（画面は開いたときと visibilitychange だけで呼ぶ）。
+**学級の協力目標（2026-12-14〜。`sync/classGoal.ts`・`react/useClassWeekGoal`・`ClassGoalMeter`）**: サーバの `my_class_week_goal` が返す学級の合計と人数だけで、目標＝**1人あたり週150問（まちがえずに。`CLASS_WEEK_GOAL_PER_MEMBER`）× 人数**。10分は通信しない・週（日本時間の月曜はじまり）がかわったら覚えを捨てる・個人の数・順位は出さない（返さない）。
+
 **CAT-WARS（2026-11-16〜）**: モードの鍵 `catwars`（`SANMON_MODES`。平日モード・番号ごとの停止も同じしくみ）は **書いていなければ閉じている**（`SANMON_MODES_DEFAULT_CLOSED`・`isModeOpen`。サーバの `_sanmon_effective_modes` も false を返す）。ほかの鍵は今までどおり「書いていなければ開く」。
 カタログ `catwars`（教科「ゲーム」・url は `apps.url` と同じ。2026-11-16 CW-5c〜）は `scripts/gen-catwars-catalog.ts` で作る（単元アプリのカタログを変えたら作り直す）。セーブは `loadCatwarsSave`／`saveCatwarsSave`。バトル1回の数は `sanmonBattleCost`。
 体験版の項目は `TRIAL_FEATURE_SETS.catwars`（出撃・ネコ部隊・あつめる）。`JoinGate` の `playMode={false}` で SOLO/DUO を出さない（CAT-WARS が使う。既定は true）。
