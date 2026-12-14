@@ -61,7 +61,7 @@ const S = {
     title: { fontSize: 12, fontWeight: 800, color: '#2f4d75', margin: 0 },
     opBtn: (on) => ({
         border: 0, borderRadius: 10, cursor: 'pointer', fontWeight: 900, fontSize: 15,
-        padding: '6px 12px', background: on ? '#0ea5e9' : '#e8eff8', color: on ? '#fff' : '#54637a',
+        padding: '6px 12px', minHeight: 44, minWidth: 44, background: on ? '#0ea5e9' : '#e8eff8', color: on ? '#fff' : '#54637a',
     }),
     /** 立式の数を入れる箱 */
     field: (on) => ({
@@ -86,23 +86,23 @@ const S = {
         display: 'grid', placeItems: 'center', userSelect: 'none', color: INK,
     },
     key: {
-        minWidth: 42, height: 40, borderRadius: 8, border: '1px solid #cfdcec', background: '#f2f7fd',
-        fontSize: 17, fontWeight: 800, color: '#2f4d75', cursor: 'pointer', padding: '0 8px',
+        minWidth: 44, height: 44, borderRadius: 8, border: '1px solid #cfdcec', background: '#f2f7fd',
+        fontSize: 17, fontWeight: 800, color: '#2f4d75', cursor: 'pointer', padding: '0 8px', whiteSpace: 'nowrap',
     },
     ghost: {
         border: '1px solid #dbe4f0', borderRadius: 10, background: '#fff',
-        color: '#64748b', fontWeight: 800, fontSize: 12, padding: '6px 12px', cursor: 'pointer',
+        color: '#64748b', fontWeight: 800, fontSize: 12, padding: '6px 12px', cursor: 'pointer', minHeight: 44,
     },
     tool: (on = false) => ({
         border: on ? `2px solid ${RED}` : '1px solid #dbe4f0', borderRadius: 10,
         background: on ? '#fff1f2' : '#fff', color: on ? RED : '#475569',
-        fontWeight: 800, fontSize: 12, padding: '6px 10px', cursor: 'pointer',
+        fontWeight: 800, fontSize: 12, padding: '6px 10px', cursor: 'pointer', minHeight: 44,
     }),
     primary: {
         border: 0, borderRadius: 12, background: '#0ea5e9', color: '#fff', fontWeight: 900,
-        fontSize: 15, padding: '10px 18px', cursor: 'pointer',
+        fontSize: 15, padding: '10px 18px', cursor: 'pointer', minHeight: 44,
     },
-    note: { fontSize: 11, color: '#8496ad', marginTop: 10, marginBottom: 0, lineHeight: 1.7 },
+    note: { fontSize: 12, color: '#8496ad', marginTop: 10, marginBottom: 0, lineHeight: 1.7 },
     msg: { fontSize: 12, color: RED, fontWeight: 800, margin: '8px 0 0', textAlign: 'center' },
 };
 /** 斜線を引いた数字。now があれば、上に小さく新しい数を書く（10 かりたあと） */
@@ -298,7 +298,7 @@ export function ScratchPad({ defaultOp, ops = ['+', '-', '×', '÷'], decimal = 
                 const carry = col < r.end ? carryOf(buf[col + 1] ?? '') : null;
                 const on = sel?.row === r.id && sel.col === col;
                 return (_jsxs("div", { onClick: () => tapCell(r, col), style: S.cell(on), children: [carry && (_jsx("span", { style: {
-                                position: 'absolute', top: -8, right: -4, fontSize: 11, fontWeight: 900, color: AMBER,
+                                position: 'absolute', top: -8, right: -4, fontSize: 12, fontWeight: 900, color: AMBER,
                                 background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 4, padding: '0 3px',
                                 lineHeight: 1.3, zIndex: 1,
                             }, children: carry })), view?.changed[col] && main !== '' ? _jsx(Struck, { digit: main, now: view.values[col] }) : main, pt === col && _jsx(Point, {})] }, col));
@@ -324,7 +324,7 @@ export function ScratchPad({ defaultOp, ops = ['+', '-', '×', '÷'], decimal = 
         '×': '2けたを 入れると、くり上がりが 左に 小さく出るよ。答えの 小数点は「.」で 打てるよ。',
         '÷': 'いちばん上が 商。かけた数を 書いたら、その下で ひこう。ひけないときは「10を かりる」を おしてから 数字を おしてね。',
     };
-    return (_jsxs("div", { style: S.wrap, children: [_jsxs("div", { style: S.head, children: [_jsxs("p", { style: S.title, children: ["\u3051\u3044\u3055\u3093\u3089\u3093\uFF08\u3058\u3086\u3046\u306B \u3064\u304B\u3063\u3066\u3044\u3044\u3088\uFF09", stage === 'work' && (_jsxs("span", { style: { fontWeight: 900, color: INK, marginLeft: 8, fontSize: 14 }, children: [a, " ", SIGN[op], " ", b] }))] }), _jsxs("span", { style: { marginLeft: 'auto', display: 'flex', gap: 6 }, children: [stage === 'work' && (_jsx("button", { type: "button", onClick: () => { resetWork(); setStage('setup'); }, style: S.ghost, children: "\u5F0F\u3092 \u306A\u304A\u3059" })), _jsx("button", { type: "button", onClick: clearAll, style: S.ghost, children: "\u305C\u3093\u3076 \u3051\u3059" })] })] }), stage === 'setup' ? (_jsxs(_Fragment, { children: [ops.length > 1 && (_jsx("div", { style: { display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }, children: OPS.filter((o) => ops.includes(o.op)).map((o) => (_jsxs("button", { type: "button", onClick: () => { setOp(o.op); setMsg(null); }, style: S.opBtn(op === o.op), children: [SIGN[o.op], " ", o.label] }, o.op))) })), _jsxs("div", { style: { display: 'flex', alignItems: 'flex-start', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }, children: [_jsxs("div", { style: { textAlign: 'center' }, children: [_jsx("div", { role: "button", "aria-label": "1\u3064\u3081\u306E\u6570", onClick: () => setField('a'), style: S.field(field === 'a'), children: a || ' ' }), _jsx("span", { style: { fontSize: 11, color: '#8496ad', fontWeight: 700 }, children: op === '÷' ? 'わられる数' : '上の数' })] }), _jsx("span", { style: { fontSize: 26, fontWeight: 900, color: '#7c8da6', lineHeight: '46px' }, children: SIGN[op] }), _jsxs("div", { style: { textAlign: 'center' }, children: [_jsx("div", { role: "button", "aria-label": "2\u3064\u3081\u306E\u6570", onClick: () => setField('b'), style: S.field(field === 'b'), children: b || ' ' }), _jsx("span", { style: { fontSize: 11, color: '#8496ad', fontWeight: 700 }, children: op === '÷' ? 'わる数' : '下の数' })] })] }), _jsx(Keys, { decimal: decimal, onDigit: setupPut, onBack: setupBack }), _jsx("div", { style: { textAlign: 'center', marginTop: 12 }, children: _jsx("button", { type: "button", onClick: toWork, style: S.primary, children: "\u7B46\u7B97\u306B\u3059\u308B" }) }), msg && _jsx("p", { style: S.msg, children: msg }), _jsx("p", { style: S.note, children: "\u6570\u3092 \u5165\u308C\u3066\u300C\u7B46\u7B97\u306B\u3059\u308B\u300D\u3092 \u304A\u3059\u3068\u3001\u4F4D\u306E \u305D\u308D\u3063\u305F \u7B46\u7B97\u306B \u306A\u308B\u3088\u3002\u3053\u3053\u306F \u7B54\u3048\u5408\u308F\u305B\u3092 \u3057\u306A\u3044\u3088\u3002" })] })) : layout ? (_jsxs(_Fragment, { children: [layout.kind === 'division' && (_jsxs("div", { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 4 }, children: [_jsx("button", { type: "button", onClick: () => { setBorrowMode((v) => !v); setMsg(null); }, style: S.tool(borrowMode), children: borrowMode ? '10を かりる：オン' : '10を かりる' }), extraZeros < EXTRA_ZERO_MAX && struck === 0 && (_jsx("button", { type: "button", onClick: () => setExtraZeros((n) => n + 1), style: S.tool(), children: "0\u3092 \u3064\u3051\u305F\u3059\uFF08\u308F\u308A\u9032\u3080\uFF09" })), layout.steps.length < DIV_STEPS_MAX && (_jsx("button", { type: "button", onClick: () => setDivSteps(layout.steps.length + 1), style: S.tool(), children: "\u3060\u3093\u3092 \u3075\u3084\u3059" })), struck < zerosCanStrike && extraZeros === 0 && (_jsx("button", { type: "button", onClick: () => { setStruck((n) => n + 1); resetWork(); }, style: S.tool(), children: "0\u3092 \u6D88\u3059 \u304F\u3075\u3046" }))] })), _jsx("div", { style: { overflowX: 'auto', paddingBottom: 4 }, children: layout.kind === 'column' ? renderColumn(layout) : renderDivision(layout) }), _jsx(Keys, { decimal: decimal, onDigit: workPut, onBack: workBack, onMove: move }), msg && _jsx("p", { style: S.msg, children: msg }), _jsxs("p", { style: S.note, children: [help[op], " \u7B54\u3048\u306F \u4E0A\u306E \u3089\u3093\u306B \u5165\u308C\u3066\u306D\u3002"] })] })) : (_jsx("p", { style: S.msg, children: built.ok ? '' : built.reason }))] }));
+    return (_jsxs("div", { style: S.wrap, children: [_jsxs("div", { style: S.head, children: [_jsxs("p", { style: S.title, children: ["\u3051\u3044\u3055\u3093\u3089\u3093\uFF08\u3058\u3086\u3046\u306B \u3064\u304B\u3063\u3066\u3044\u3044\u3088\uFF09", stage === 'work' && (_jsxs("span", { style: { fontWeight: 900, color: INK, marginLeft: 8, fontSize: 14 }, children: [a, " ", SIGN[op], " ", b] }))] }), _jsxs("span", { style: { marginLeft: 'auto', display: 'flex', gap: 6 }, children: [stage === 'work' && (_jsx("button", { type: "button", onClick: () => { resetWork(); setStage('setup'); }, style: S.ghost, children: "\u5F0F\u3092 \u306A\u304A\u3059" })), _jsx("button", { type: "button", onClick: clearAll, style: S.ghost, children: "\u305C\u3093\u3076 \u3051\u3059" })] })] }), stage === 'setup' ? (_jsxs(_Fragment, { children: [ops.length > 1 && (_jsx("div", { style: { display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }, children: OPS.filter((o) => ops.includes(o.op)).map((o) => (_jsxs("button", { type: "button", onClick: () => { setOp(o.op); setMsg(null); }, style: S.opBtn(op === o.op), children: [SIGN[o.op], " ", o.label] }, o.op))) })), _jsxs("div", { style: { display: 'flex', alignItems: 'flex-start', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }, children: [_jsxs("div", { style: { textAlign: 'center' }, children: [_jsx("div", { role: "button", "aria-label": "1\u3064\u3081\u306E\u6570", onClick: () => setField('a'), style: S.field(field === 'a'), children: a || ' ' }), _jsx("span", { style: { fontSize: 12, color: '#8496ad', fontWeight: 700 }, children: op === '÷' ? 'わられる数' : '上の数' })] }), _jsx("span", { style: { fontSize: 26, fontWeight: 900, color: '#7c8da6', lineHeight: '46px' }, children: SIGN[op] }), _jsxs("div", { style: { textAlign: 'center' }, children: [_jsx("div", { role: "button", "aria-label": "2\u3064\u3081\u306E\u6570", onClick: () => setField('b'), style: S.field(field === 'b'), children: b || ' ' }), _jsx("span", { style: { fontSize: 12, color: '#8496ad', fontWeight: 700 }, children: op === '÷' ? 'わる数' : '下の数' })] })] }), _jsx(Keys, { decimal: decimal, onDigit: setupPut, onBack: setupBack }), _jsx("div", { style: { textAlign: 'center', marginTop: 12 }, children: _jsx("button", { type: "button", onClick: toWork, style: S.primary, children: "\u7B46\u7B97\u306B\u3059\u308B" }) }), msg && _jsx("p", { style: S.msg, children: msg }), _jsx("p", { style: S.note, children: "\u6570\u3092 \u5165\u308C\u3066\u300C\u7B46\u7B97\u306B\u3059\u308B\u300D\u3092 \u304A\u3059\u3068\u3001\u4F4D\u306E \u305D\u308D\u3063\u305F \u7B46\u7B97\u306B \u306A\u308B\u3088\u3002\u3053\u3053\u306F \u7B54\u3048\u5408\u308F\u305B\u3092 \u3057\u306A\u3044\u3088\u3002" })] })) : layout ? (_jsxs(_Fragment, { children: [layout.kind === 'division' && (_jsxs("div", { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 4 }, children: [_jsx("button", { type: "button", onClick: () => { setBorrowMode((v) => !v); setMsg(null); }, style: S.tool(borrowMode), children: borrowMode ? '10を かりる：オン' : '10を かりる' }), extraZeros < EXTRA_ZERO_MAX && struck === 0 && (_jsx("button", { type: "button", onClick: () => setExtraZeros((n) => n + 1), style: S.tool(), children: "0\u3092 \u3064\u3051\u305F\u3059\uFF08\u308F\u308A\u9032\u3080\uFF09" })), layout.steps.length < DIV_STEPS_MAX && (_jsx("button", { type: "button", onClick: () => setDivSteps(layout.steps.length + 1), style: S.tool(), children: "\u3060\u3093\u3092 \u3075\u3084\u3059" })), struck < zerosCanStrike && extraZeros === 0 && (_jsx("button", { type: "button", onClick: () => { setStruck((n) => n + 1); resetWork(); }, style: S.tool(), children: "0\u3092 \u6D88\u3059 \u304F\u3075\u3046" }))] })), _jsx("div", { style: { overflowX: 'auto', paddingBottom: 4 }, children: layout.kind === 'column' ? renderColumn(layout) : renderDivision(layout) }), _jsx(Keys, { decimal: decimal, onDigit: workPut, onBack: workBack, onMove: move }), msg && _jsx("p", { style: S.msg, children: msg }), _jsxs("p", { style: S.note, children: [help[op], " \u7B54\u3048\u306F \u4E0A\u306E \u3089\u3093\u306B \u5165\u308C\u3066\u306D\u3002"] })] })) : (_jsx("p", { style: S.msg, children: built.ok ? '' : built.reason }))] }));
 }
 /** けいさんらんのキー。答えの入力らんと見た目を変えて、取りちがえないようにする */
 function Keys({ decimal, onDigit, onBack, onMove }) {
@@ -342,7 +342,7 @@ export function ScratchPadToggle(props) {
     return (_jsxs("div", { style: { textAlign: 'center' }, children: [_jsxs("button", { type: "button", onClick: () => setOpen((v) => !v), style: {
                     border: 0, borderRadius: 999, cursor: 'pointer',
                     background: '#e0f2fe', color: '#0369a1', fontWeight: 900, fontSize: 13,
-                    padding: '8px 16px', fontFamily: FONT,
+                    padding: '8px 16px', fontFamily: FONT, minHeight: 44,
                 }, children: ["\uD83D\uDCDD ", open ? 'けいさんらんを とじる' : label] }), open && _jsx(ScratchPad, { ...rest })] }));
 }
 //# sourceMappingURL=ScratchPad.js.map

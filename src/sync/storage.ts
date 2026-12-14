@@ -24,6 +24,7 @@ import { getStudent, subscribeStudent } from './student.js';
 import { flushEvents, clearSentMark } from './events.js';
 import { isTrial } from './trialMode.js';
 import { effectivePerfectStreak } from '../review/scheduler.js';
+import { unsentRows, clearSkillSentMark } from './skillSent.js';
 
 /** 端末内だけで完結する保存。Supabase を設定していないときはこれだけが動く。 */
 export const localAdapter: StateStorage = {
@@ -104,7 +105,10 @@ export function createSyncedStorage(config: SyncConfig): StateStorage {
     // 片方が失敗しても、もう片方は届く。
     void flushEvents({ appId, supabaseUrl, supabaseKey }, state.logs);
 
-    const rows = toRows(state);
+    // 前に送れた中身と同じ行は送らない（skillSent.ts）。送れたときだけ覚える
+    const studentId = getStudent()?.studentId ?? null;
+    const unsent = unsentRows(appId, studentId, toRows(state));
+    const rows = unsent.rows;
     if (rows.length === 0) return;
     try {
       const res = await fetch(`${supabaseUrl}/rest/v1/rpc/sync_skill_state`, {
@@ -118,11 +122,12 @@ export function createSyncedStorage(config: SyncConfig): StateStorage {
           p_device_key: getDeviceKey(),
           p_app_id: appId,
           // 学級コードを入れていなければ null。サーバ側は端末単位で記録する
-          p_student_id: getStudent()?.studentId ?? null,
+          p_student_id: studentId,
           p_rows: rows,
         }),
       });
       // 関数は「実際に書き込めた件数」を返す。巻き戻し防止で弾かれた行はここに含まれない
+      if (res.ok) unsent.commit();
       const accepted = res.ok ? Number(await res.text()) : 0;
       onSync?.(res.ok ? { ok: true, pushed: accepted } : { ok: false, pushed: 0, error: `HTTP ${res.status}` });
     } catch (e) {
@@ -149,7 +154,7 @@ export function createSyncedStorage(config: SyncConfig): StateStorage {
    * ハブから来た子は「起動 → 記録を送る（誰のものか不明）→ 名乗りが解決する」の順に進む。
    * 送り直さないと、その子が次に1問解くまで記録は端末のものとして残り、
    * 一度もやらずに閉じれば先生の画面には永久に出ない。
-   * 送信は常に全量なので、送り直しは重複ではなく上書きになる。
+   * 送り直しは重複ではなく上書きになる（名乗りが変わるので、前に送れた覚え＝skillSent.ts も消して ぜんぶ送る）。
    */
   subscribeStudent((s) => {
     if (!s) return;
@@ -157,6 +162,7 @@ export function createSyncedStorage(config: SyncConfig): StateStorage {
     // サーバは重複を弾いたうえで「誰のものか」を付け直すので、
     // 名乗る前に溜めた分も、あとから正しくその子のものになる。
     clearSentMark(appId);
+    clearSkillSentMark(appId);
     if (lastValue) schedule(lastValue);
   });
 
@@ -169,7 +175,7 @@ export function createSyncedStorage(config: SyncConfig): StateStorage {
      *
      * これが無いと「アプリを入れる前から使っていた子の記録」は、
      * その子が次に1問解くまでサーバに届かない。二度と開かなければ永久に届かない。
-     * 送るのは常に全量なので、1回送れば端末の中身がそのまま反映される。
+     * 前に送れた中身と同じ行は送らない（skillSent.ts）ので、変わった行だけが送られ、端末の中身がサーバに追いつく。
      */
     getItem: (name) => {
       const value = localAdapter.getItem(name);

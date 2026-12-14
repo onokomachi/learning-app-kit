@@ -70,7 +70,7 @@ const S = {
   title: { fontSize: 12, fontWeight: 800, color: '#2f4d75', margin: 0 } as CSSProperties,
   opBtn: (on: boolean): CSSProperties => ({
     border: 0, borderRadius: 10, cursor: 'pointer', fontWeight: 900, fontSize: 15,
-    padding: '6px 12px', background: on ? '#0ea5e9' : '#e8eff8', color: on ? '#fff' : '#54637a',
+    padding: '6px 12px', minHeight: 44, minWidth: 44, background: on ? '#0ea5e9' : '#e8eff8', color: on ? '#fff' : '#54637a',
   }),
   /** 立式の数を入れる箱 */
   field: (on: boolean): CSSProperties => ({
@@ -95,23 +95,23 @@ const S = {
     display: 'grid', placeItems: 'center', userSelect: 'none', color: INK,
   } as CSSProperties,
   key: {
-    minWidth: 42, height: 40, borderRadius: 8, border: '1px solid #cfdcec', background: '#f2f7fd',
-    fontSize: 17, fontWeight: 800, color: '#2f4d75', cursor: 'pointer', padding: '0 8px',
+    minWidth: 44, height: 44, borderRadius: 8, border: '1px solid #cfdcec', background: '#f2f7fd',
+    fontSize: 17, fontWeight: 800, color: '#2f4d75', cursor: 'pointer', padding: '0 8px', whiteSpace: 'nowrap',
   } as CSSProperties,
   ghost: {
     border: '1px solid #dbe4f0', borderRadius: 10, background: '#fff',
-    color: '#64748b', fontWeight: 800, fontSize: 12, padding: '6px 12px', cursor: 'pointer',
+    color: '#64748b', fontWeight: 800, fontSize: 12, padding: '6px 12px', cursor: 'pointer', minHeight: 44,
   } as CSSProperties,
   tool: (on = false): CSSProperties => ({
     border: on ? `2px solid ${RED}` : '1px solid #dbe4f0', borderRadius: 10,
     background: on ? '#fff1f2' : '#fff', color: on ? RED : '#475569',
-    fontWeight: 800, fontSize: 12, padding: '6px 10px', cursor: 'pointer',
+    fontWeight: 800, fontSize: 12, padding: '6px 10px', cursor: 'pointer', minHeight: 44,
   }),
   primary: {
     border: 0, borderRadius: 12, background: '#0ea5e9', color: '#fff', fontWeight: 900,
-    fontSize: 15, padding: '10px 18px', cursor: 'pointer',
+    fontSize: 15, padding: '10px 18px', cursor: 'pointer', minHeight: 44,
   } as CSSProperties,
-  note: { fontSize: 11, color: '#8496ad', marginTop: 10, marginBottom: 0, lineHeight: 1.7 } as CSSProperties,
+  note: { fontSize: 12, color: '#8496ad', marginTop: 10, marginBottom: 0, lineHeight: 1.7 } as CSSProperties,
   msg: { fontSize: 12, color: RED, fontWeight: 800, margin: '8px 0 0', textAlign: 'center' } as CSSProperties,
 };
 
@@ -340,7 +340,7 @@ export function ScratchPad({
             <div key={col} onClick={() => tapCell(r, col)} style={S.cell(on)}>
               {carry && (
                 <span style={{
-                  position: 'absolute', top: -8, right: -4, fontSize: 11, fontWeight: 900, color: AMBER,
+                  position: 'absolute', top: -8, right: -4, fontSize: 12, fontWeight: 900, color: AMBER,
                   background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 4, padding: '0 3px',
                   lineHeight: 1.3, zIndex: 1,
                 }}>{carry}</span>
@@ -461,12 +461,12 @@ export function ScratchPad({
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
             <div style={{ textAlign: 'center' }}>
               <div role="button" aria-label="1つめの数" onClick={() => setField('a')} style={S.field(field === 'a')}>{a || ' '}</div>
-              <span style={{ fontSize: 11, color: '#8496ad', fontWeight: 700 }}>{op === '÷' ? 'わられる数' : '上の数'}</span>
+              <span style={{ fontSize: 12, color: '#8496ad', fontWeight: 700 }}>{op === '÷' ? 'わられる数' : '上の数'}</span>
             </div>
             <span style={{ fontSize: 26, fontWeight: 900, color: '#7c8da6', lineHeight: '46px' }}>{SIGN[op]}</span>
             <div style={{ textAlign: 'center' }}>
               <div role="button" aria-label="2つめの数" onClick={() => setField('b')} style={S.field(field === 'b')}>{b || ' '}</div>
-              <span style={{ fontSize: 11, color: '#8496ad', fontWeight: 700 }}>{op === '÷' ? 'わる数' : '下の数'}</span>
+              <span style={{ fontSize: 12, color: '#8496ad', fontWeight: 700 }}>{op === '÷' ? 'わる数' : '下の数'}</span>
             </div>
           </div>
           <Keys decimal={decimal} onDigit={setupPut} onBack={setupBack} />
@@ -546,7 +546,7 @@ export function ScratchPadToggle(props: ScratchPadProps & { label?: string }) {
         style={{
           border: 0, borderRadius: 999, cursor: 'pointer',
           background: '#e0f2fe', color: '#0369a1', fontWeight: 900, fontSize: 13,
-          padding: '8px 16px', fontFamily: FONT,
+          padding: '8px 16px', fontFamily: FONT, minHeight: 44,
         }}>
         📝 {open ? 'けいさんらんを とじる' : label}
       </button>

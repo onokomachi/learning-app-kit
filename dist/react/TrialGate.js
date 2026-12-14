@@ -44,8 +44,8 @@ function Card({ children }) {
         }, children: children }));
 }
 const btn = {
-    display: 'block', width: '100%', borderRadius: 14, padding: '12px 14px', background: '#1d4ed8', color: '#fff', border: 0,
-    fontWeight: 900, fontSize: 15, textDecoration: 'none', cursor: 'pointer', boxSizing: 'border-box',
+    display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', borderRadius: 14, padding: '12px 14px', background: '#1d4ed8', color: '#fff', border: 0,
+    fontWeight: 900, fontSize: 15, textDecoration: 'none', cursor: 'pointer', boxSizing: 'border-box', minHeight: 44, whiteSpace: 'nowrap',
 };
 /** 体験で閉じた項目の画面の代わり。onBack で前の画面（メニュー）にもどる */
 export function TrialLock({ onBack, label }) {
@@ -56,13 +56,16 @@ export function TrialLock({ onBack, label }) {
 }
 /** 体験中のタブのしるし。「おわる」で ふつうにもどる */
 export function TrialBanner() {
-    return (_jsxs("div", { style: {
-            position: 'fixed', left: '50%', bottom: 10, transform: 'translateX(-50%)', zIndex: 9990,
-            display: 'flex', alignItems: 'center', gap: 8, padding: '5px 6px 5px 12px', borderRadius: 999,
+    return (_jsxs("div", { className: "lak-trial-banner", "data-lak": "trial-banner", style: {
+            // 中央よりに置く（left:50% + transform だと、狭い画面で幅が半分に縮んで文が折れるため、左右をあけて中央ぞろえ）
+            position: 'fixed', left: 8, right: 8, margin: '0 auto', width: 'fit-content', maxWidth: 'calc(100vw - 16px)', boxSizing: 'border-box',
+            bottom: 10, zIndex: 9990,
+            display: 'flex', alignItems: 'center', gap: 8, padding: '3px 4px 3px 14px', borderRadius: 999,
             background: 'rgba(255,251,235,0.96)', border: '1px solid #fcd34d', boxShadow: '0 4px 12px -6px rgba(8,12,20,0.35)',
             fontFamily: FONT, fontSize: 12, fontWeight: 800, color: '#92400e', pointerEvents: 'auto',
         }, children: [_jsx("span", { children: "\u305F\u3044\u3051\u3093\u3070\u3093\uFF08\u304D\u308D\u304F\u306F \u306E\u3053\u3089\u306A\u3044\u3088\uFF09" }), _jsx("button", { type: "button", onClick: endTrial, style: {
-                    border: 0, borderRadius: 999, background: '#f59e0b', color: '#fff', fontWeight: 900, fontSize: 11, padding: '4px 10px', cursor: 'pointer',
+                    border: 0, borderRadius: 999, background: '#f59e0b', color: '#fff', fontWeight: 900, fontSize: 12, padding: '4px 14px', cursor: 'pointer',
+                    minWidth: 44, minHeight: 44, whiteSpace: 'nowrap', flexShrink: 0,
                 }, children: "\u304A\u308F\u308B" })] }));
 }
 /**

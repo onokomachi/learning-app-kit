@@ -22,6 +22,9 @@
 体験中は `getStudent()` が null（名乗っていない扱い）・答えを送らない（`trial_hit` で回数だけ）・使える画面は PRISM の管理タブの設定（`trialAllows`・`TrialLock`。項目の一覧は `sync/trialFeatures.ts`）。
 普通のリンクは、PRISM の「ログイン必須」スイッチ（`portal_settings.require_join`）を入れると JoinGate が名乗るまで閉じられない入力画面を出す（はじめは切）。設定はサーバの `portal_app_config`（origin で見分ける）。
 
+**子どもの画面の部品の大きさ（2026-12-14〜。0.46.0）**: 押せるものは 44×44px 以上・文字は 12px 以上（WCAG 2.2 2.5.8。`src/react/` の JoinGate・JoinChip・JoinSettingsRow・UnlockPrompt・PlayModeGate・AppAccessGate・TrialGate・TrialScreen・FractionPad・ScratchPad のボタン・入力）。新しい部品も同じにする。ボタンの字は `white-space: nowrap`（スマホ幅 390px で「もどる」「おわる」が折れない）。体験版の帯 `TrialBanner` の外の要素は `className="lak-trial-banner"`・`data-lak="trial-banner"`（アプリが CSS で位置を変えるときの目印。インラインの位置は `!important` でないと上書きできない）。筆算のマス（`ScratchPad` の 34×40）は 数字を書く格子なので 大きさは そのまま。
+**skill_state の送信は「前に送れた中身と同じ行を送らない」**（2026-12-14〜。`sync/skillSent.ts`。`push.ts` の `pushSkillState`・`storage.ts` の `createSyncedStorage` の両方）：行ごとのハッシュを localStorage `lak_ss_sent_<app>`（名乗りの studentId つき）に覚え、**送れたとき（HTTP ok）だけ**更新する。名乗りが変わったら（`subscribeStudent`・studentId のちがい）ぜんぶ送りなおす。サーバの形・引数（`sync_skill_state` の `p_rows` が減るだけ）は変えない。サーバの `skill_state.updated_at` は「中身が変わった行だけ」動くようになる（前は送るたび全行が動いた。PRISM の `docs/DATA.md`）。
+
 **開け閉めの読み取りは「読めないときは閉じる」（2026-12-10〜。`sync/openCache.ts`）**: 単元の鍵（`fetchClosedApps`・`checkAppOpen`・`AppAccessGate`）・モードの鍵（`fetchSanmonModes`。平日モード・番号ごとの停止を含む）・ポータルの設定（`loadPortalConfig`。体験の項目）・体験に出すアプリ（`fetchTrialApps`）は、読めたら学級・番号ごとに端末へ覚え（日本時間で日付が変わるまで有効・60秒（モードは30秒）は通信しない・失敗は5秒→最大2分で間をのばす）、読めないときは**きょうの覚え、無ければ閉じる**（`unknown`・`null`・`_unavailable`）。「読めなければ開く」に戻さない。名乗っていない子（おためし・デモ）は開け閉めを読まないので今までどおり。平日モードの時刻は覚えた `active` を信じず端末の時計でやりなおす（`offlineModes`）。
 **学級コードで名乗った端末では、体験（`#trial`）にならない**（2026-12-10〜。`isTrial()` は `lak_student_v1` が localStorage にあれば false。止めたことは `trialBlockedByStudent()` で分かる。SOL の体験の入口はそれで「この たんまつでは たいけんは つかえないよ」を出す）。体験の URL から名乗りをやり直して鍵・記録の送信を回避させないため。
 

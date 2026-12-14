@@ -66,29 +66,29 @@ const S = {
   title: { fontSize: 12, fontWeight: 800, color: '#2f4d75', margin: 0 } as CSSProperties,
   tab: (on: boolean): CSSProperties => ({
     border: 0, borderRadius: 10, cursor: 'pointer', fontWeight: 900, fontSize: 13,
-    padding: '6px 11px', background: on ? '#0ea5e9' : '#e8eff8', color: on ? '#fff' : '#54637a',
+    padding: '6px 11px', minHeight: 44, background: on ? '#0ea5e9' : '#e8eff8', color: on ? '#fff' : '#54637a',
   }),
   box: (on: boolean, w: number): CSSProperties => ({
-    minWidth: w, height: 40, padding: '0 8px', borderRadius: 8, cursor: 'pointer', boxSizing: 'border-box',
+    minWidth: Math.max(w, 44), height: 44, padding: '0 8px', borderRadius: 8, cursor: 'pointer', boxSizing: 'border-box',
     display: 'inline-grid', placeItems: 'center', fontSize: 21, fontWeight: 900, color: INK,
     background: on ? '#e0f2fe' : '#fff', border: on ? '2px solid #0ea5e9' : '1px solid #cfdcec', letterSpacing: 1,
   }),
   key: {
-    minWidth: 42, height: 40, borderRadius: 8, border: '1px solid #cfdcec', background: '#f2f7fd',
-    fontSize: 17, fontWeight: 800, color: '#2f4d75', cursor: 'pointer', padding: '0 8px',
+    minWidth: 44, height: 44, borderRadius: 8, border: '1px solid #cfdcec', background: '#f2f7fd',
+    fontSize: 17, fontWeight: 800, color: '#2f4d75', cursor: 'pointer', padding: '0 8px', whiteSpace: 'nowrap',
   } as CSSProperties,
   ghost: {
     border: '1px solid #dbe4f0', borderRadius: 10, background: '#fff',
-    color: '#64748b', fontWeight: 800, fontSize: 12, padding: '6px 12px', cursor: 'pointer',
+    color: '#64748b', fontWeight: 800, fontSize: 12, padding: '6px 12px', cursor: 'pointer', minHeight: 44,
   } as CSSProperties,
   tool: (on = false): CSSProperties => ({
     border: on ? `2px solid ${RED}` : '1px solid #bcd3ec', borderRadius: 10,
     background: on ? '#fff1f2' : '#fff', color: on ? RED : BLUE,
-    fontWeight: 900, fontSize: 14, padding: '7px 12px', cursor: 'pointer',
+    fontWeight: 900, fontSize: 14, padding: '7px 12px', cursor: 'pointer', minHeight: 44,
   }),
-  label: { fontSize: 11, color: '#8496ad', fontWeight: 700, margin: '0 0 4px' } as CSSProperties,
+  label: { fontSize: 12, color: '#8496ad', fontWeight: 700, margin: '0 0 4px' } as CSSProperties,
   msg: { fontSize: 12, color: RED, fontWeight: 800, margin: '8px 0 0' } as CSSProperties,
-  note: { fontSize: 11, color: '#8496ad', marginTop: 10, marginBottom: 0, lineHeight: 1.7 } as CSSProperties,
+  note: { fontSize: 12, color: '#8496ad', marginTop: 10, marginBottom: 0, lineHeight: 1.7 } as CSSProperties,
   row: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 10 } as CSSProperties,
   op: { fontSize: 22, fontWeight: 900, color: '#7c8da6' } as CSSProperties,
 };
@@ -250,12 +250,12 @@ export function FractionPad({ tools = ALL_TOOLS, initial }: FractionPadProps) {
             <button key={v} type="button" aria-label={`${base}の倍数 ${v}`} aria-pressed={on}
               onClick={() => toggle(cur, set, v)}
               style={{
-                minWidth: 46, padding: '4px 6px', borderRadius: 999, cursor: 'pointer', textAlign: 'center',
+                minWidth: 46, minHeight: 44, padding: '4px 6px', borderRadius: 999, cursor: 'pointer', textAlign: 'center',
                 fontWeight: 900, fontSize: 17, color: INK,
                 background: star ? '#fef3c7' : '#fff', border: star ? `2.5px solid ${AMBER}` : on ? `2.5px solid ${RED}` : '1px solid #cfdcec',
               }}>
               {star && <span style={{ color: AMBER, fontSize: 12 }}>★</span>}{v}
-              <span style={{ display: 'block', fontSize: 9, color: '#8496ad', fontWeight: 700 }}>{base}×{i + 1}</span>
+              <span style={{ display: 'block', fontSize: 12, color: '#8496ad', fontWeight: 700 }}>{base}×{i + 1}</span>
             </button>
           );
         })}
@@ -313,7 +313,7 @@ export function FractionPad({ tools = ALL_TOOLS, initial }: FractionPadProps) {
         </div>
         <div style={S.row}>
           <span style={{ fontSize: 13, fontWeight: 900 }}>共通の 分母は</span>{box('com.L', '共通の分母', 60)}
-          <span style={{ fontSize: 11, color: '#8496ad', fontWeight: 700 }}>（分母の 公倍数。まず「倍数を ならべる」で 見つけてもいいよ）</span>
+          <span style={{ fontSize: 12, color: '#8496ad', fontWeight: 700 }}>（分母の 公倍数。まず「倍数を ならべる」で 見つけてもいいよ）</span>
         </div>
         {!L && okRows.length > 0 && <p style={{ ...S.label, marginTop: 10 }}>共通の 分母を 入れると、「×」の 矢印が 出るよ。</p>}
         {L && okRows.map((i) => {
@@ -331,7 +331,7 @@ export function FractionPad({ tools = ALL_TOOLS, initial }: FractionPadProps) {
                     <span style={{ width: 52, borderTop: '2.5px solid #0f2540' }} />
                     <span style={{ fontSize: 21, fontWeight: 900 }}>{L}</span>
                   </span>
-                  <span style={{ fontSize: 11, color: RED, fontWeight: 800 }}>分母に ×{k}。分子にも ×{k} だよ</span>
+                  <span style={{ fontSize: 12, color: RED, fontWeight: 800 }}>分母に ×{k}。分子にも ×{k} だよ</span>
                 </>
               ) : (
                 <span style={{ fontSize: 12, color: RED, fontWeight: 800 }}>{L} は {d} の 倍数じゃないよ。{d} を {L} には できないね。</span>
@@ -430,7 +430,7 @@ export function FractionPad({ tools = ALL_TOOLS, initial }: FractionPadProps) {
           <span style={{ width: 44, borderTop: '2.5px solid #0f2540' }} />
           {box('cv.d', '分母', 50)}
         </span>
-        <span style={{ fontSize: 11, color: '#8496ad', fontWeight: 700 }}>整数が ないときは 空に して おこう</span>
+        <span style={{ fontSize: 12, color: '#8496ad', fontWeight: 700 }}>整数が ないときは 空に して おこう</span>
       </div>
     );
     if (cvMode === 'toMixed') {
@@ -454,7 +454,7 @@ export function FractionPad({ tools = ALL_TOOLS, initial }: FractionPadProps) {
                 <div style={{ ...S.row, gap: 8 }}>
                   <span style={{ fontSize: 13, fontWeight: 900 }}>帯分数に すると</span>
                   {r === 0 ? <span style={{ fontSize: 22, fontWeight: 900 }}>{(w ?? 0) + q}</span> : <Fr w={(w ?? 0) + q > 0 ? (w ?? 0) + q : undefined} n={r} d={d!} />}
-                  {w !== null && w > 0 && <span style={{ fontSize: 11, color: RED, fontWeight: 800 }}>整数 {w} に 商 {q} を くり上げたよ</span>}
+                  {w !== null && w > 0 && <span style={{ fontSize: 12, color: RED, fontWeight: 800 }}>整数 {w} に 商 {q} を くり上げたよ</span>}
                 </div>
               )}
             </>
@@ -533,7 +533,7 @@ export function FractionPad({ tools = ALL_TOOLS, initial }: FractionPadProps) {
             {a !== null && b !== null && (
               <div style={{ ...S.row, gap: 8 }}>
                 <span style={{ fontSize: 13, fontWeight: 900 }}>書くと</span><Fr w={b > 0 ? b : undefined} n={a} d={d} />
-                <span style={{ fontSize: 11, color: '#8496ad', fontWeight: 700 }}>（約分できるか 見よう。「約分」の 道具が つかえるよ）</span>
+                <span style={{ fontSize: 12, color: '#8496ad', fontWeight: 700 }}>（約分できるか 見よう。「約分」の 道具が つかえるよ）</span>
               </div>
             )}
           </>
@@ -594,7 +594,7 @@ export function FractionPadToggle(props: FractionPadProps & { label?: string }) 
         style={{
           border: 0, borderRadius: 999, cursor: 'pointer',
           background: '#e0f2fe', color: '#0369a1', fontWeight: 900, fontSize: 13,
-          padding: '8px 16px', fontFamily: FONT,
+          padding: '8px 16px', fontFamily: FONT, minHeight: 44,
         }}>
         📝 {open ? 'けいさんらんを とじる' : label}
       </button>

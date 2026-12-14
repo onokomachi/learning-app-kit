@@ -273,7 +273,7 @@ export function TrialScreen<Q>(props: TrialScreenProps<Q>) {
               <>
                 <RankChip bestStreak={endless.bestStreak} />
                 <span title="いまの連続正解" style={{ fontFamily: MONO, fontWeight: 900, color: CYAN, fontSize: 18 }}>
-                  {endless.streak}<span style={{ fontFamily: DISPLAY, fontSize: 8, letterSpacing: '0.2em', marginLeft: 3 }}>COMBO</span>
+                  {endless.streak}<span style={{ fontFamily: DISPLAY, fontSize: 12, letterSpacing: '0.2em', marginLeft: 3 }}>COMBO</span>
                 </span>
                 <Pips label="ミス" n={endless.misses} max={ENDLESS_MISSES} color={RED} />
               </>
@@ -319,6 +319,7 @@ interface Ctx { floors: readonly TrialFloorDef[]; testReqs: readonly TestItemReq
 const btnGhost: CSSProperties = {
   background: 'transparent', border: 0, color: DIM, fontWeight: 800,
   padding: '6px 10px', borderRadius: 6, cursor: 'pointer', fontFamily: FONT, fontSize: 14,
+  minWidth: 44, minHeight: 44, whiteSpace: 'nowrap',
 };
 
 /** 奥へのびるグリッドの床（トロンの地面） */
@@ -358,7 +359,7 @@ function Title() {
       <h1 style={{ fontSize: 38, fontWeight: 900, margin: 0, letterSpacing: '0.08em', color: INK, textShadow: textGlow('rgba(34,231,255,0.55)') }}>
         {TRIAL_NAME}
       </h1>
-      <p style={{ fontFamily: DISPLAY, fontSize: 11, fontWeight: 800, letterSpacing: '0.38em', color: CYAN, margin: '8px 0 0', opacity: 0.9 }}>
+      <p style={{ fontFamily: DISPLAY, fontSize: 12, fontWeight: 800, letterSpacing: '0.38em', color: CYAN, margin: '8px 0 0', opacity: 0.9 }}>
         {TRIAL_SUBTITLE}
       </p>
       <div style={{ margin: '14px auto 0', width: 160, height: 1, background: `linear-gradient(90deg, transparent, ${CYAN}, transparent)`, boxShadow: glow(CYAN_SOFT, 6) }} />
@@ -380,7 +381,7 @@ function Status({ sum, ctx }: { sum: TrialSummary; ctx: Ctx }) {
       <Stat code="SCORE" label="テスト予想" value={`${predicted}`} unit={`/${testMax}`} color={CYAN}
         sub={gain ? `${floorName(gain.floor, F)}を セーブで +${gain.gain}点` : 'これ以上は 上がらない'} />
       {sum.current !== null && todayPred !== predicted && (
-        <p style={{ gridColumn: '1 / -1', fontSize: 11, color: DIM, fontWeight: 700, textAlign: 'center', margin: 0 }}>
+        <p style={{ gridColumn: '1 / -1', fontSize: 12, color: DIM, fontWeight: 700, textAlign: 'center', margin: 0 }}>
           今日の結果（{floorName(today, F)}）なら {todayPred}点。{SAVE_NAME}されると 予想に入るよ
         </p>
       )}
@@ -395,13 +396,13 @@ function Stat({ code, label, value, unit, sub, color }: { code: string; label: s
       border: `1px solid ${color}66`, boxShadow: `inset 0 0 18px ${color}14`,
     }}>
       <p style={{ margin: 0, display: 'flex', alignItems: 'baseline', gap: 6 }}>
-        <span style={{ fontFamily: DISPLAY, fontSize: 9, letterSpacing: '0.25em', color, fontWeight: 800 }}>{code}</span>
-        <span style={{ fontSize: 10, color: DIM, fontWeight: 800 }}>{label}</span>
+        <span style={{ fontFamily: DISPLAY, fontSize: 12, letterSpacing: '0.25em', color, fontWeight: 800 }}>{code}</span>
+        <span style={{ fontSize: 12, color: DIM, fontWeight: 800 }}>{label}</span>
       </p>
       <p style={{ fontSize: 19, fontWeight: 900, margin: '4px 0 0', lineHeight: 1.2, color: INK }}>
         {value}{unit && <span style={{ fontSize: 12, color: DIM, marginLeft: 2, fontFamily: MONO }}>{unit}</span>}
       </p>
-      {sub && <p style={{ fontSize: 10, color: DIM, fontWeight: 700, margin: '4px 0 0', lineHeight: 1.4 }}>{sub}</p>}
+      {sub && <p style={{ fontSize: 12, color: DIM, fontWeight: 700, margin: '4px 0 0', lineHeight: 1.4 }}>{sub}</p>}
     </div>
   );
 }
@@ -439,18 +440,18 @@ function Stairs({ sum, ctx }: { sum: TrialSummary; ctx: Ctx }) {
             background: saved ? ORANGE_SOFT : reached ? CYAN_SOFT : 'transparent',
           }}>
             <span style={{ width: 56, flexShrink: 0, fontWeight: 900, fontSize: 13, color, textShadow: saved || reached ? textGlow(`${color}55`) : undefined }}>{r.name}</span>
-            <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 11, fontWeight: 700, color: reached ? DIM : FAINT }}>{r.label}</span>
-            {saved && <span style={{ fontFamily: DISPLAY, fontSize: 9, fontWeight: 800, color: ORANGE, letterSpacing: '0.2em' }}>SAVE</span>}
+            <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 12, fontWeight: 700, color: reached ? DIM : FAINT }}>{r.label}</span>
+            {saved && <span style={{ fontFamily: DISPLAY, fontSize: 12, fontWeight: 800, color: ORANGE, letterSpacing: '0.2em' }}>SAVE</span>}
             {count > 0 && (
               <span title={`${SAVE_NAME}まで ${count}/${SEAL_COUNT}`} aria-label={`${SAVE_NAME}まで ${count}/${SEAL_COUNT}`}
                 style={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0 }}>
                 {Array.from({ length: SEAL_COUNT }, (_, i) => (
                   <span key={i} style={{ width: 7, height: 7, borderRadius: 9, border: `1px solid ${ORANGE}`, background: i < count ? ORANGE : 'transparent', boxShadow: i < count ? glow(`${ORANGE}66`, 4) : undefined }} />
                 ))}
-                {nearest && <span style={{ fontSize: 10, fontWeight: 900, color: ORANGE, marginLeft: 3 }}>あと{SEAL_COUNT - count}回</span>}
+                {nearest && <span style={{ fontSize: 12, fontWeight: 900, color: ORANGE, marginLeft: 3 }}>あと{SEAL_COUNT - count}回</span>}
               </span>
             )}
-            {here && <span style={{ fontSize: 10, fontWeight: 900, color: CYAN, letterSpacing: '0.1em', animation: 'lakPulse 1.4s ease-in-out infinite' }}>▶いま</span>}
+            {here && <span style={{ fontSize: 12, fontWeight: 900, color: CYAN, letterSpacing: '0.1em', animation: 'lakPulse 1.4s ease-in-out infinite' }}>▶いま</span>}
           </div>
         );
       })}
@@ -478,7 +479,7 @@ function Effort({ records, sum, F }: { records: readonly TrialRecord[]; sum: Tri
   return (
     <div style={{ marginTop: 18, borderRadius: 8, border: `1px solid ${LINE}`, background: 'rgba(1,3,7,0.6)', padding: 14 }}>
       <p style={{ margin: 0, display: 'flex', alignItems: 'baseline', gap: 8 }}>
-        <span style={{ fontFamily: DISPLAY, fontSize: 9, letterSpacing: '0.3em', color: CYAN, fontWeight: 800 }}>LOG</span>
+        <span style={{ fontFamily: DISPLAY, fontSize: 12, letterSpacing: '0.3em', color: CYAN, fontWeight: 800 }}>LOG</span>
         <span style={{ fontSize: 12, fontWeight: 900, color: INK }}>じぶんの 積み上げ</span>
       </p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 8, marginTop: 10 }}>
@@ -499,7 +500,7 @@ function Effort({ records, sum, F }: { records: readonly TrialRecord[]; sum: Tri
           style={{ filter: `drop-shadow(0 0 3px ${CYAN})` }} />
         {recent.map((r, i) => <circle key={r.eventId} cx={x(i)} cy={y(r.floor)} r={2.6} fill={r.floor >= F ? ORANGE : CYAN} />)}
       </svg>
-      <p style={{ margin: '6px 0 0', fontSize: 10, color: DIM, fontWeight: 700 }}>
+      <p style={{ margin: '6px 0 0', fontSize: 12, color: DIM, fontWeight: 700 }}>
         水色の線＝極限で届いた段（さいきん{recent.length}回）　オレンジの点線＝{SAVE_NAME}した段
       </p>
     </div>
@@ -509,7 +510,7 @@ function Effort({ records, sum, F }: { records: readonly TrialRecord[]; sum: Tri
 function Mini({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ borderLeft: `2px solid ${CYAN}`, paddingLeft: 8 }}>
-      <p style={{ margin: 0, fontSize: 10, color: DIM, fontWeight: 800 }}>{label}</p>
+      <p style={{ margin: 0, fontSize: 12, color: DIM, fontWeight: 800 }}>{label}</p>
       <p style={{ margin: '2px 0 0', fontSize: 16, fontWeight: 900, color: INK, fontFamily: /\d/.test(value[0] ?? '') ? MONO : FONT }}>{value}</p>
     </div>
   );
@@ -527,7 +528,7 @@ function ModeButton({ code, title, sub, tone, disabled, onClick }: {
       boxShadow: disabled ? undefined : glow(`${tone}33`, 10),
     }}>
       <span style={{ minWidth: 0 }}>
-        <span style={{ display: 'block', fontFamily: DISPLAY, fontSize: 10, letterSpacing: '0.35em', color: disabled ? FAINT : tone, fontWeight: 800 }}>
+        <span style={{ display: 'block', fontFamily: DISPLAY, fontSize: 12, letterSpacing: '0.35em', color: disabled ? FAINT : tone, fontWeight: 800 }}>
           {disabled ? `${code} ─ LOCKED` : code}
         </span>
         <span style={{ display: 'block', fontSize: 24, fontWeight: 900, letterSpacing: '0.3em', marginTop: 2 }}>{title}</span>
@@ -540,7 +541,7 @@ function ModeButton({ code, title, sub, tone, disabled, onClick }: {
 function Rules() {
   const p: CSSProperties = { margin: '4px 0 0' };
   return (
-    <div style={{ marginTop: 22, fontSize: 11, lineHeight: 1.7, color: FAINT, fontWeight: 700 }}>
+    <div style={{ marginTop: 22, fontSize: 12, lineHeight: 1.7, color: FAINT, fontWeight: 700 }}>
       <p style={p}>・各段 {QUESTIONS_PER_FLOOR}問。ノーミスで解けた問題だけが 正解。同じ段で {MISSES_TO_STOP}回 まちがえたら そこで止まる。</p>
       <p style={p}>・2段つづけて ノーミスなら、次の段を 飛びこえる（最後の段は 必ず解く）。</p>
       <p style={p}>・その段まで 届いた回が 通算{SEAL_COUNT}回に なると「{SAVE_NAME}」。ひとりで 最後まで やった回だけ 数える。</p>
@@ -593,7 +594,7 @@ function Result({ last, sum, prev, ctx, onPractice, onRetry }: {
   const newSave = prev && sum.sealed > prev.sealed;
   const newBest = prev && last.mode === '極限' && last.floor > prev.best;
   const bigBtn = (bg: string, fg: string, border?: string): CSSProperties => ({
-    width: '100%', padding: '12px 0', borderRadius: 8, fontWeight: 900, fontSize: 15, cursor: 'pointer',
+    width: '100%', padding: '12px 0', borderRadius: 8, fontWeight: 900, fontSize: 15, cursor: 'pointer', minHeight: 44,
     background: bg, color: fg, border: border ?? 0, fontFamily: FONT,
   });
   const chip = (c: string, text: string) => (
@@ -611,10 +612,10 @@ function Result({ last, sum, prev, ctx, onPractice, onRetry }: {
     const nx = nextRankOf(Math.max(streak, sum.endlessBestStreak));
     return (
       <div style={{ textAlign: 'center', marginTop: 24 }}>
-        <p style={{ fontFamily: DISPLAY, fontSize: 11, letterSpacing: '0.45em', color: CYAN, fontWeight: 800, margin: 0 }}>INFINITY ── RANK</p>
+        <p style={{ fontFamily: DISPLAY, fontSize: 12, letterSpacing: '0.45em', color: CYAN, fontWeight: 800, margin: 0 }}>INFINITY ── RANK</p>
         {rank ? (
           <>
-            <p style={{ fontFamily: DISPLAY, fontSize: 10, letterSpacing: '0.3em', color: c, fontWeight: 800, margin: '18px 0 0' }}>
+            <p style={{ fontFamily: DISPLAY, fontSize: 12, letterSpacing: '0.3em', color: c, fontWeight: 800, margin: '18px 0 0' }}>
               {rank.world.code}　LV.{rank.level}/{RANKS.length}
             </p>
             <p style={{ fontSize: 36, fontWeight: 900, margin: '6px 0 0', color: INK, textShadow: textGlow(`${c}aa`) }}>{rank.name}</p>
@@ -623,8 +624,8 @@ function Result({ last, sum, prev, ctx, onPractice, onRetry }: {
           <p style={{ fontSize: 22, fontWeight: 900, margin: '18px 0 0', color: DIM }}>まだ ランクなし ── 1問 正解で 算数ルーキー</p>
         )}
         <div style={{ display: 'flex', justifyContent: 'center', gap: 28, marginTop: 18 }}>
-          <div><p style={{ margin: 0, fontSize: 11, color: DIM, fontWeight: 800 }}>最高連続</p><p style={{ margin: 0, fontFamily: MONO, fontSize: 30, fontWeight: 900 }}>{streak}</p></div>
-          <div><p style={{ margin: 0, fontSize: 11, color: DIM, fontWeight: 800 }}>正解</p><p style={{ margin: 0, fontFamily: MONO, fontSize: 30, fontWeight: 900 }}>{last.score}</p></div>
+          <div><p style={{ margin: 0, fontSize: 12, color: DIM, fontWeight: 800 }}>最高連続</p><p style={{ margin: 0, fontFamily: MONO, fontSize: 30, fontWeight: 900 }}>{streak}</p></div>
+          <div><p style={{ margin: 0, fontSize: 12, color: DIM, fontWeight: 800 }}>正解</p><p style={{ margin: 0, fontFamily: MONO, fontSize: 30, fontWeight: 900 }}>{last.score}</p></div>
         </div>
         {newRank && chip(c, '自己最高ランク 更新！')}
         {!newRank && sum.endlessBestStreak > 0 && (
@@ -643,7 +644,7 @@ function Result({ last, sum, prev, ctx, onPractice, onRetry }: {
   return (
     <div style={{ marginTop: 16 }}>
       <div style={{ textAlign: 'center' }}>
-        <p style={{ fontFamily: DISPLAY, fontSize: 11, letterSpacing: '0.45em', color: CYAN, fontWeight: 800, margin: 0 }}>RESULT</p>
+        <p style={{ fontFamily: DISPLAY, fontSize: 12, letterSpacing: '0.45em', color: CYAN, fontWeight: 800, margin: 0 }}>RESULT</p>
         <p style={{ fontSize: 38, fontWeight: 900, margin: '12px 0 0', textShadow: textGlow('rgba(34,231,255,0.5)') }}>
           {last.floor >= F ? '頂点 到達' : last.floor === 0 ? '第1段で ストップ' : `第${last.floor}段 到達`}
         </p>
@@ -667,7 +668,7 @@ function Result({ last, sum, prev, ctx, onPractice, onRetry }: {
       {stuck && (
         <div style={{ marginTop: 22, borderRadius: 8, border: `1px solid ${CYAN}`, background: CYAN_SOFT, padding: 16, boxShadow: glow('rgba(34,231,255,0.18)', 10) }}>
           <p style={{ fontSize: 12, fontWeight: 900, color: CYAN, margin: 0 }}>
-            <span style={{ fontFamily: DISPLAY, letterSpacing: '0.25em', marginRight: 8, fontSize: 10 }}>NEXT</span>いま やるべきこと
+            <span style={{ fontFamily: DISPLAY, letterSpacing: '0.25em', marginRight: 8, fontSize: 12 }}>NEXT</span>いま やるべきこと
           </p>
           <p style={{ fontSize: 18, fontWeight: 900, margin: '4px 0 0' }}>第{last.floor + 1}段：{stuck.label}</p>
           {gain && <p style={{ fontSize: 12, color: DIM, fontWeight: 700, margin: '4px 0 0' }}>{floorName(gain.floor, F)}を {SAVE_NAME}すると、テスト予想が +{gain.gain}点</p>}
@@ -696,7 +697,7 @@ function StartChoice({ fromSave, onChange, sealed, F }: { fromSave: boolean; onC
       boxShadow: on ? glow(`${v ? ORANGE : CYAN}33`, 8) : undefined,
     }}>
       <span style={{ display: 'block', fontSize: 14, fontWeight: 900 }}>{title}</span>
-      <span style={{ display: 'block', fontSize: 11, fontWeight: 700, color: DIM, marginTop: 2 }}>{sub}</span>
+      <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: DIM, marginTop: 2 }}>{sub}</span>
     </button>
   );
   return (
@@ -718,21 +719,21 @@ function RankPanel({ bestStreak }: { bestStreak: number }) {
   return (
     <div style={{ marginTop: 18, borderRadius: 8, border: `1px solid ${c}55`, background: 'rgba(1,3,7,0.6)', padding: 14 }}>
       <p style={{ margin: 0, display: 'flex', alignItems: 'baseline', gap: 8 }}>
-        <span style={{ fontFamily: DISPLAY, fontSize: 9, letterSpacing: '0.3em', color: c, fontWeight: 800 }}>RANK</span>
+        <span style={{ fontFamily: DISPLAY, fontSize: 12, letterSpacing: '0.3em', color: c, fontWeight: 800 }}>RANK</span>
         <span style={{ fontSize: 12, fontWeight: 900, color: INK }}>無限の 自己最高ランク</span>
       </p>
       {rank ? (
         <p style={{ margin: '8px 0 0', display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 22, fontWeight: 900, textShadow: textGlow(`${c}88`) }}>{rank.name}</span>
-          <span style={{ fontFamily: DISPLAY, fontSize: 9, letterSpacing: '0.2em', color: c, fontWeight: 800 }}>{rank.world.code} LV.{rank.level}/{RANKS.length}</span>
-          <span style={{ fontSize: 11, color: DIM, fontWeight: 700 }}>最高 {bestStreak}連続</span>
+          <span style={{ fontFamily: DISPLAY, fontSize: 12, letterSpacing: '0.2em', color: c, fontWeight: 800 }}>{rank.world.code} LV.{rank.level}/{RANKS.length}</span>
+          <span style={{ fontSize: 12, color: DIM, fontWeight: 700 }}>最高 {bestStreak}連続</span>
         </p>
       ) : (
         <p style={{ margin: '8px 0 0', fontSize: 13, color: DIM, fontWeight: 700 }}>無限で 連続正解すると ランクが 上がる。100連続で 算数MASTER。</p>
       )}
-      {nx && rank && <p style={{ margin: '4px 0 0', fontSize: 11, color: DIM, fontWeight: 700 }}>つぎは {nx.rank.min}連続で「{nx.rank.name}」</p>}
+      {nx && rank && <p style={{ margin: '4px 0 0', fontSize: 12, color: DIM, fontWeight: 700 }}>つぎは {nx.rank.min}連続で「{nx.rank.name}」</p>}
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-        style={{ ...btnGhost, padding: '6px 0 0', fontSize: 12, color: CYAN }}>{open ? 'ランク表を とじる' : 'ランク表を 見る'}</button>
+        style={{ ...btnGhost, padding: '0 12px 0 0', textAlign: 'left', fontSize: 12, color: CYAN }}>{open ? 'ランク表を とじる' : 'ランク表を 見る'}</button>
       {open && (
         <ol style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'grid', gap: 3 }}>
           {RANKS.map((d) => {
@@ -767,7 +768,7 @@ function RankChip({ bestStreak }: { bestStreak: number }) {
 function NextRankBar({ streak, bestStreak }: { streak: number; bestStreak: number }) {
   const nx = nextRankOf(bestStreak, streak);
   if (!nx) return (
-    <p style={{ maxWidth: 1024, margin: '8px auto 0', fontSize: 11, fontWeight: 900, color: RANKS[RANKS.length - 1]!.world.color, fontFamily: DISPLAY, letterSpacing: '0.3em' }}>MASTER</p>
+    <p style={{ maxWidth: 1024, margin: '8px auto 0', fontSize: 12, fontWeight: 900, color: RANKS[RANKS.length - 1]!.world.color, fontFamily: DISPLAY, letterSpacing: '0.3em' }}>MASTER</p>
   );
   const cur = rankOf(bestStreak);
   const base = streak >= (cur?.min ?? 0) ? (cur?.min ?? 0) : 0;
@@ -777,7 +778,7 @@ function NextRankBar({ streak, bestStreak }: { streak: number; bestStreak: numbe
       <div style={{ flex: 1, height: 4, borderRadius: 2, background: 'rgba(232,251,255,0.08)', overflow: 'hidden' }}>
         <div style={{ width: `${ratio * 100}%`, height: '100%', background: nx.rank.world.color, boxShadow: glow(`${nx.rank.world.color}88`, 4), transition: 'width 300ms ease-out' }} />
       </div>
-      <span style={{ fontSize: 11, fontWeight: 800, color: DIM, whiteSpace: 'nowrap' }}>あと{nx.need}連続で「{nx.rank.name}」</span>
+      <span style={{ fontSize: 12, fontWeight: 800, color: DIM, whiteSpace: 'nowrap' }}>あと{nx.need}連続で「{nx.rank.name}」</span>
     </div>
   );
 }
@@ -817,7 +818,7 @@ export function TrialCard({ appId, floors, onClick }: { appId: string; floors: n
       <MiniStairs F={floors} reached={sum.best} saved={sum.sealed} />
       <span style={{ minWidth: 0, flex: 1 }}>
         <span style={{ display: 'block', fontSize: 22, fontWeight: 900, letterSpacing: '0.06em', textShadow: textGlow('rgba(34,231,255,0.45)') }}>{TRIAL_NAME}</span>
-        <span style={{ display: 'block', fontFamily: DISPLAY, fontSize: 9, letterSpacing: '0.35em', color: CYAN, fontWeight: 800, marginTop: 2 }}>{TRIAL_SUBTITLE}</span>
+        <span style={{ display: 'block', fontFamily: DISPLAY, fontSize: 12, letterSpacing: '0.35em', color: CYAN, fontWeight: 800, marginTop: 2 }}>{TRIAL_SUBTITLE}</span>
         <span style={{ display: 'block', fontSize: 12, color: DIM, fontWeight: 700, marginTop: 4 }}>
           {sum.runs === 0 ? '今の じぶんの 実力を、1段ずつ 確かめよう'
             : `今の段 ${sum.current === null ? '—' : floorName(sum.current, floors)}　${SAVE_NAME} ${sum.sealed ? floorName(sum.sealed, floors) : 'なし'}`}
