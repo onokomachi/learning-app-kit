@@ -74,6 +74,17 @@ export const APP_EXTRA_MODULES = {
                 k('eh-liter', 'かさの単位のまちがい', '1L を 100cm³ と考える（1000cm³ が正しい）', 'mixed'),
             ],
         }],
+    // TIMSS たいさく：本番もぎ（算数・理科）とたんけん課題（PSI）。1回ぶんのまとめ
+    timss4: [{
+            module_id: 'timss-sets',
+            title: '本番もぎ・たんけん課題',
+            skills: [
+                k('mock-math', '本番もぎ（算数）', 'TIMSS と同じ画面で解く算数のもぎテスト1回ぶん', 'test'),
+                k('mock-sci', '本番もぎ（理科）', 'TIMSS と同じ画面で解く理科のもぎテスト1回ぶん', 'test'),
+                k('psi-ensoku', 'たんけん課題「えんそくの けいかく」', '場面の中で数問を続けて解く（PSI）1回ぶん', 'test'),
+                k('psi-mebae', 'たんけん課題「たねの めばえ 実験」', '場面の中で数問を続けて解く（PSI）1回ぶん', 'test'),
+            ],
+        }],
     bai: [EH_JUDGE_FIX],
     gaisu: [EH_JUDGE_FIX],
     ookiikazu: [EH_JUDGE_FIX],

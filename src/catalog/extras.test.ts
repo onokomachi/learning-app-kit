@@ -47,6 +47,8 @@ const RECORDED_EXTRAS: Record<string, string[]> = {
   rippoutai: ['mock-test', 'boss-normal', 'boss-hard', 'boss-god', 'boss-hell', 'trial-kyokugen', 'trial-mugen'],
   // 外国語活動。Can-Do チェックを mock-test で送る（はっぴょうは送らない）
   eigo4: ['mock-test'],
+  // TIMSS たいさく。練習は skills の記号のまま、まとめはこの4つ
+  timss4: ['mock-math', 'mock-sci', 'psi-ensoku', 'psi-mebae'],
   menseki: [
     'mock-test', 'boss-normal', 'boss-hard', 'boss-god', 'boss-hell', 'trial-kyokugen', 'trial-mugen',
     'eh-judge', 'eh-slant', 'eh-half', 'eh-trap', 'eh-diag', 'eh-height', 'eh-perim', 'eh-unit',
