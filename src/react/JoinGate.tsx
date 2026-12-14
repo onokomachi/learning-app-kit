@@ -41,22 +41,22 @@ const S = {
   label: { display: 'block', fontSize: 12, fontWeight: 800, marginBottom: 6, color: '#34445c' },
   input: {
     width: '100%', boxSizing: 'border-box', borderRadius: 12, border: '2px solid #dde4ee',
-    padding: '12px 14px', fontSize: 16, color: '#0f2540', background: '#fff', outline: 'none',
+    padding: '12px 14px', fontSize: 16, color: '#0f2540', background: '#fff', outline: 'none', minHeight: 44,
   },
   primary: {
     width: '100%', borderRadius: 12, border: 0, background: '#0ea5e9', color: '#fff',
-    fontWeight: 900, fontSize: 16, padding: '13px 0', cursor: 'pointer',
+    fontWeight: 900, fontSize: 16, padding: '13px 0', cursor: 'pointer', minHeight: 44, whiteSpace: 'nowrap',
   },
   ghost: {
     width: '100%', marginTop: 10, borderRadius: 12, border: '1px solid #e2e8f0',
     background: '#fff', color: '#54637a', fontWeight: 800, fontSize: 13,
-    padding: '11px 0', cursor: 'pointer',
+    padding: '11px 0', cursor: 'pointer', minHeight: 44, whiteSpace: 'nowrap',
   },
   err: {
     marginTop: 10, fontSize: 13, color: '#be123c', background: '#fff1f2',
     border: '1px solid #fecdd3', borderRadius: 12, padding: '8px 12px',
   },
-  note: { marginTop: 14, fontSize: 11, lineHeight: 1.7, color: '#8496ad' },
+  note: { marginTop: 14, fontSize: 12, lineHeight: 1.7, color: '#8496ad' },
 } satisfies Record<string, React.CSSProperties>;
 
 export interface JoinFormProps {
@@ -282,7 +282,8 @@ function JoinChip({ config, position, onOpen }: {
       style={{
         position: 'fixed', [v]: 12, [h]: 12, zIndex: 9990, // SOLO/DUO の札（右下 12px）と同じ位置
         border: '1px solid #bae6fd', borderRadius: 999, background: 'rgba(240,249,255,0.95)',
-        color: '#0369a1', fontWeight: 800, fontSize: 12, padding: '6px 12px', cursor: 'pointer',
+        color: '#0369a1', fontWeight: 800, fontSize: 12, padding: '6px 14px', cursor: 'pointer',
+        minWidth: 44, minHeight: 44, whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
         boxShadow: '0 4px 12px -6px rgba(8,12,20,0.35)',
         fontFamily: 'system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif',
       }}>
@@ -432,7 +433,7 @@ export function JoinSettingsRow({ config, onDemo }: { config: ResolveConfig; onD
         <button type="button" onClick={() => (student ? setUnlock('rejoin') : setOpen(true))}
           style={{
             border: 0, borderRadius: 10, background: '#0ea5e9', color: '#fff',
-            fontWeight: 900, fontSize: 13, padding: '9px 14px', cursor: 'pointer',
+            fontWeight: 900, fontSize: 13, padding: '9px 14px', cursor: 'pointer', minWidth: 44, minHeight: 44, whiteSpace: 'nowrap',
           }}>
           {student ? '入れなおす' : '入れる'}
         </button>
@@ -441,7 +442,7 @@ export function JoinSettingsRow({ config, onDemo }: { config: ResolveConfig; onD
             onClick={() => setUnlock('clear')}
             style={{
               border: '1px solid #e2e8f0', borderRadius: 10, background: '#fff',
-              color: '#8496ad', fontWeight: 800, fontSize: 12, padding: '9px 12px', cursor: 'pointer',
+              color: '#8496ad', fontWeight: 800, fontSize: 12, padding: '9px 12px', cursor: 'pointer', minWidth: 44, minHeight: 44, whiteSpace: 'nowrap',
             }}>
             けす
           </button>

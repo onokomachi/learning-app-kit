@@ -39,8 +39,8 @@ function Veil({ label, children }: { label: string; children: React.ReactNode })
 }
 
 const solLink: React.CSSProperties = {
-  display: 'block', borderRadius: 14, padding: '12px 14px', background: '#1d4ed8', color: '#fff',
-  fontWeight: 900, fontSize: 15, textDecoration: 'none',
+  display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 14, padding: '12px 14px', background: '#1d4ed8', color: '#fff',
+  fontWeight: 900, fontSize: 15, textDecoration: 'none', minHeight: 44, boxSizing: 'border-box', whiteSpace: 'nowrap',
 };
 
 export function AppAccessGate({ config }: { config: ResolveConfig }) {
@@ -116,8 +116,8 @@ export function AppAccessGate({ config }: { config: ResolveConfig }) {
         <button type="button" onClick={() => retryNow.current?.()} style={{ ...solLink, width: '100%', border: 0, cursor: 'pointer', boxSizing: 'border-box' }}>
           もういちど ためす
         </button>
-        <a href={SOL_URL} style={{ display: 'block', marginTop: 10, fontSize: 13, fontWeight: 800, color: '#54637a' }}>SOL に もどる</a>
-        <p style={{ margin: '12px 0 0', fontSize: 11, color: '#8a97ab' }}>{student?.joinCode} ・ {student?.number}ばん</p>
+        <a href={SOL_URL} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 10, minHeight: 44, fontSize: 13, fontWeight: 800, color: '#54637a', whiteSpace: 'nowrap' }}>SOL に もどる</a>
+        <p style={{ margin: '12px 0 0', fontSize: 12, color: '#8a97ab' }}>{student?.joinCode} ・ {student?.number}ばん</p>
       </Veil>
     );
   }
@@ -129,7 +129,7 @@ export function AppAccessGate({ config }: { config: ResolveConfig }) {
         せんせいが ひらいたら つかえるよ。<br />SOL で、いま ひらいている アプリを えらんでね。
       </p>
       <a href={SOL_URL} style={solLink}>SOL に もどる</a>
-      <p style={{ margin: '12px 0 0', fontSize: 11, color: '#8a97ab' }}>{student?.joinCode} ・ {student?.number}ばん</p>
+      <p style={{ margin: '12px 0 0', fontSize: 12, color: '#8a97ab' }}>{student?.joinCode} ・ {student?.number}ばん</p>
     </Veil>
   );
 }

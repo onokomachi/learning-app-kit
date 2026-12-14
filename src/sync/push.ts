@@ -12,6 +12,7 @@ import { getDeviceKey } from './device.js';
 import { getStudent, subscribeStudent } from './student.js';
 import { isTrial } from './trialMode.js';
 import { effectivePerfectStreak } from '../review/scheduler.js';
+import { unsentRows, clearSkillSentMark } from './skillSent.js';
 
 /** 送信する1スキルぶん。skill_id はカタログと同じ文字列にする。 */
 export interface PushRow {
@@ -49,6 +50,11 @@ export async function pushSkillState(config: PushConfig, rows: PushRow[]): Promi
   if (valid.length === 0) return { ok: true, pushed: 0 };
   if (isTrial()) return { ok: true, pushed: 0 };
 
+  // 前に送れた中身と同じ行は送らない（skillSent.ts）。送れたときだけ覚える
+  const studentId = getStudent()?.studentId ?? null;
+  const unsent = unsentRows(appId, studentId, valid);
+  if (unsent.rows.length === 0) return { ok: true, pushed: 0 };
+
   try {
     const res = await fetch(`${supabaseUrl}/rest/v1/rpc/sync_skill_state`, {
       method: 'POST',
@@ -61,8 +67,8 @@ export async function pushSkillState(config: PushConfig, rows: PushRow[]): Promi
         p_device_key: getDeviceKey(),
         p_app_id: appId,
         // 学級コードを入れていなければ null。サーバ側は端末単位で記録する
-        p_student_id: getStudent()?.studentId ?? null,
-        p_rows: valid.map((r) => ({
+        p_student_id: studentId,
+        p_rows: unsent.rows.map((r) => ({
           skill_id: r.skill_id,
           attempts: r.attempts,
           corrects: r.corrects,
@@ -75,6 +81,7 @@ export async function pushSkillState(config: PushConfig, rows: PushRow[]): Promi
       }),
     });
     if (!res.ok) return { ok: false, pushed: 0, error: `HTTP ${res.status}` };
+    unsent.commit();
     return { ok: true, pushed: Number(await res.text()) };
   } catch (e) {
     return { ok: false, pushed: 0, error: (e as Error).message };
@@ -100,6 +107,8 @@ export function createPusher(config: PushConfig, wait = 3000) {
    * ハブから来た子の名乗りはネット越しに解決するので、起動直後の送信には間に合わない。
    */
   subscribeStudent((s) => {
+    // 名乗りが変わったら、前に送れた覚えは使わない（新しい名乗りには まだ届いていない）。ぜんぶ送りなおす
+    clearSkillSentMark(config.appId);
     if (s && latest.length > 0) schedule();
   });
 
