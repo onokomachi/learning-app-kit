@@ -44,6 +44,7 @@ import { sanmon } from './sanmon.js';
 import { syousu5 } from './syousu5.js';
 import { kougeihin } from './kougeihin.js';
 import { catwars } from './catwars.js';
+import { timss4 } from './timss4.js';
 import { COMMON_EXTRA_MODULES, APP_EXTRA_MODULES } from './extras.js';
 /**
  * レベル表に無い記号（本番テスト・ボス戦・エラーハンターなど）を足す。
@@ -68,7 +69,7 @@ function withExtras(c) {
     return { ...c, extra_modules: [...merged.values()] };
 }
 /** app_id → カタログ。新しいアプリはここに足す。 */
-export const CATALOGS = Object.fromEntries([hitotsunohana, gongitsune, upandloose, shiroiboushi, tsunagi, suihei, bai, gaisu, hissan, kakudaizu, karakuri, kawari, suusei, syousu, hirei, data, oyoso, bunsuuSeisuu, bunsuuTasizanHikizan, bunsuuKakewari, hitosono, menseki, heikin, eigo4, bunsuu4, menseki4, rippoutai, taiseki, sanmon, syousu5, kougeihin, catwars, yujo, ookiikazu, oresen, kakudo, seitakakkei, narabekata, wariai, ennomenseki, obigraph, kakutaiseki, kakuchu, mojishiki, goudou, taisyou]
+export const CATALOGS = Object.fromEntries([hitotsunohana, gongitsune, upandloose, shiroiboushi, tsunagi, suihei, bai, gaisu, hissan, kakudaizu, karakuri, kawari, suusei, syousu, hirei, data, oyoso, bunsuuSeisuu, bunsuuTasizanHikizan, bunsuuKakewari, hitosono, menseki, heikin, eigo4, bunsuu4, menseki4, rippoutai, taiseki, sanmon, syousu5, kougeihin, catwars, yujo, ookiikazu, oresen, kakudo, seitakakkei, narabekata, wariai, ennomenseki, obigraph, kakutaiseki, kakuchu, mojishiki, goudou, taisyou, timss4]
     .map(withExtras)
     .map((c) => [c.app_id, c]));
 /** 登録済みのアプリ一覧（ダッシュボードの単元セレクタなどに使う） */
