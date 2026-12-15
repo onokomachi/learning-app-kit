@@ -22,6 +22,7 @@
 import { type AppCatalog } from '../catalog/index.js';
 import type { ResolveConfig } from '../sync/student.js';
 import { type ReadOptions } from '../sync/openCache.js';
+export { loadOpenedTowns, markOpenedTowns, openedTownsOnDevice, rememberOpenedTowns, noteServerOpened, type OpenedTownsRead, } from './openedTowns.js';
 export declare const SANMON_APP_ID = "sanmon";
 export declare const SANMON_RULES: {
     readonly practiceRatio: 0.7;

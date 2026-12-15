@@ -21,6 +21,8 @@
  */
 import { CATALOGS } from '../catalog/index.js';
 import { cachedRead, rpcRead, nowMs } from '../sync/openCache.js';
+import { noteServerOpened } from './openedTowns.js';
+export { loadOpenedTowns, markOpenedTowns, openedTownsOnDevice, rememberOpenedTowns, noteServerOpened, } from './openedTowns.js';
 export const SANMON_APP_ID = 'sanmon';
 export const SANMON_RULES = {
     practiceRatio: 0.7,
@@ -211,8 +213,10 @@ export async function fetchSanmonStatus(config, studentId) {
     const d = r.data;
     const status = { stamina: d.stamina ?? 0, earnedToday: d.earned_today ?? 0, apps: d.apps ?? {}, towns: d.towns ?? {} };
     // サーバが opened_towns を返すとき（SQL を流したあと）だけ opened を付ける。返さないときは 今までどおり メーターだけ
-    if (Array.isArray(d.opened_towns))
+    if (Array.isArray(d.opened_towns)) {
         status.opened = d.opened_towns.filter((k) => typeof k === 'string');
+        noteServerOpened(studentId, status.opened); // 端末にも 覚える（足すだけ。loadOpenedTowns が 読めないとき つかう）
+    }
     reportOpenTowns(config, studentId, status);
     return { ok: true, status };
 }

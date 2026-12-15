@@ -22,6 +22,12 @@
 import { CATALOGS, type AppCatalog } from '../catalog/index.js';
 import type { ResolveConfig } from '../sync/student.js';
 import { cachedRead, rpcRead, nowMs, type ReadOptions } from '../sync/openCache.js';
+import { noteServerOpened } from './openedTowns.js';
+
+export {
+  loadOpenedTowns, markOpenedTowns, openedTownsOnDevice, rememberOpenedTowns, noteServerOpened,
+  type OpenedTownsRead,
+} from './openedTowns.js';
 
 export const SANMON_APP_ID = 'sanmon';
 
@@ -291,7 +297,10 @@ export async function fetchSanmonStatus(config: ResolveConfig, studentId: string
   const d = r.data;
   const status: SanmonStatus = { stamina: d.stamina ?? 0, earnedToday: d.earned_today ?? 0, apps: d.apps ?? {}, towns: d.towns ?? {} };
   // サーバが opened_towns を返すとき（SQL を流したあと）だけ opened を付ける。返さないときは 今までどおり メーターだけ
-  if (Array.isArray(d.opened_towns)) status.opened = d.opened_towns.filter((k) => typeof k === 'string');
+  if (Array.isArray(d.opened_towns)) {
+    status.opened = d.opened_towns.filter((k) => typeof k === 'string');
+    noteServerOpened(studentId, status.opened);   // 端末にも 覚える（足すだけ。loadOpenedTowns が 読めないとき つかう）
+  }
   reportOpenTowns(config, studentId, status);
   return { ok: true as const, status };
 }
