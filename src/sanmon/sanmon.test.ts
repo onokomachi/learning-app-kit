@@ -120,7 +120,7 @@ test('町のスタミナ：その町で使える分は 町＋共通。アプリ�
 
 
 test('CAT-WARS の鍵: 書いていなければ閉じている・true で開く。既存の鍵は今までどおり', () => {
-  assert.deepEqual([...SANMON_MODES_DEFAULT_CLOSED], ['catwars']);
+  assert.deepEqual([...SANMON_MODES_DEFAULT_CLOSED], ['catwars', 'cw_versus']);
   assert.ok(SANMON_MODES.some((m) => m.key === 'catwars'));
   assert.equal(isModeOpen({}, 'catwars'), false);
   assert.equal(isModeOpen(null, 'catwars'), false);

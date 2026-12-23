@@ -37,6 +37,8 @@
 体験版の項目は `TRIAL_FEATURE_SETS.catwars`（出撃・ネコ部隊・あつめる）。`JoinGate` の `playMode={false}` で SOLO/DUO を出さない（CAT-WARS が使う。既定は true）。
 
 <!-- platform:begin（learning-app-kit が配る。手で書きかえない。直すときは kit の platform/CLAUDE.common.md） -->
+**CAT-WARS のモードは8つに分かれた（2026-12-23〜。0.49.0）**：`CATWARS_MODES`（`cw_*`。同時対戦 `cw_versus` だけ書いていなければ閉じる）。平日モードは `_catwars_hours`・番号の停止は `_catwars_student_lock` で、SANMON の `_school_hours`・`_student_lock` と別。全体の鍵 `catwars` が閉じていれば `cw_*` もぜんぶ閉じる。判定・文は `isModeOpen`・`modeLockMessage` を通す（どちらの平日モードを見るかは kit が決める）。
+
 **SANMON の町のスタミナ（2026-11-09〜）**: 単元アプリの正解でたまる分は、その町の「町のスタミナ」（50まで。`SANMON_RULES.townCap`）。がんばりボーナスは「共通スタミナ」（100まで。`SanmonStatus.stamina`）。
 `fetchSanmonStatus` の `towns`（町の key → その町で使える分）、`staminaForTown`・`sanmonTownKeyOf`。ぼうけんは `spendStamina` の reason に「@町の key」を付けると、サーバが 町 → 共通 の順に使う。数え方はサーバの `_sanmon_pools`（SANMON の `supabase-sql/2026-11-09-sanmon-town-stamina.sql`）。
 
