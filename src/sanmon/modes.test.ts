@@ -1,7 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  fetchSanmonModes, isModeOpen, modeLockMessage, MODES_UNAVAILABLE_MESSAGE, SCHOOL_HOURS_MODES, SANMON_MODES,
+  fetchSanmonModes, isModeOpen, modeLockMessage, MODES_UNAVAILABLE_MESSAGE, SCHOOL_HOURS_MODES, SANMON_MODES, CATWARS_MODES, offlineModes, unavailableModes,
   type SanmonModes, type SanmonModeKey, type SanmonSchoolHours,
 } from './index.js';
 import { _resetOpenCacheForTest, _setClockForTest } from '../sync/openCache.js';
@@ -161,4 +161,48 @@ test('サーバが 500 でも 読めなかった扱い（覚えか、閉じる�
   serve(500);
   const modes = (await fetchSanmonModes(config, 's1') as any).modes as SanmonModes;
   assert.equal(isModeOpen(modes, 'adventure'), false);
+});
+
+/* ---- 2026-12-23 CAT-WARS の 1つずつのモード・平日モード・番号の停止は SANMON と別 ---- */
+const cwHours = (over: Partial<SanmonSchoolHours> = {}): SanmonSchoolHours => ({
+  enabled: true, active: true, start: '08:00', end: '15:30', modes: ['cw_friend'], base: { catwars: true, cw_versus: false }, ...over,
+});
+const jst = (s: string) => new Date(`${s}+09:00`);
+
+test('CAT-WARS：同時対戦だけは書いていなければ閉じ、ほかは開く', () => {
+  assert.equal(isModeOpen({ catwars: true }, 'cw_versus'), false);
+  for (const m of CATWARS_MODES) if (m.key !== 'cw_versus') assert.equal(isModeOpen({ catwars: true }, m.key), true, m.key);
+  for (const m of CATWARS_MODES) assert.equal(isModeOpen(unavailableModes(), m.key), false, m.key);
+});
+
+test('CAT-WARS の平日モードは CAT-WARS の時間の文、SANMON の平日モードでは閉じない', () => {
+  const m: SanmonModes = { catwars: true, cw_friend: false, _catwars_hours: cwHours({ end: '14:00' }) };
+  assert.match(modeLockMessage(m, 'cw_friend') ?? '', /14:00から/);
+  assert.equal(modeLockMessage(m, 'cw_chapter'), null);
+  assert.equal(modeLockMessage({ ...m, cw_versus: false }, 'cw_versus'), '先生が まだ ひらいていないよ');
+});
+
+test('通信が切れたとき：SANMON と CAT-WARS の時間を別々に判定しなおす', () => {
+  const cached: SanmonModes = {
+    adventure: true, catwars: true, cw_friend: true, cw_versus: false,
+    _school_hours: { enabled: true, active: false, start: '08:00', end: '10:00', modes: ['adventure'], base: { catwars: true, cw_versus: false } },
+    _catwars_hours: cwHours({ active: false, start: '12:00', end: '15:30' }),
+  };
+  const am = offlineModes(cached, jst('2026-12-23T09:00:00'));
+  assert.equal(isModeOpen(am, 'adventure'), false); assert.equal(isModeOpen(am, 'cw_friend'), true);
+  const pm = offlineModes(cached, jst('2026-12-23T13:00:00'));
+  assert.equal(isModeOpen(pm, 'adventure'), true); assert.equal(isModeOpen(pm, 'cw_friend'), false);
+  assert.equal(isModeOpen(pm, 'cw_versus'), false); assert.equal(isModeOpen(pm, 'cw_chapter'), true);
+});
+
+test('CAT-WARS の番号の停止は時間では開かない・SANMON の停止は CAT-WARS を止めない', () => {
+  const locked: SanmonModes = { catwars: false, cw_chapter: false, _catwars_student_lock: true, _catwars_hours: cwHours() };
+  assert.equal(isModeOpen(offlineModes(locked, jst('2026-12-23T20:00:00')), 'cw_chapter'), false);
+  const s: SanmonModes = { adventure: false, catwars: true, _student_lock: true, _catwars_hours: cwHours({ modes: ['cw_patrol'] }) };
+  assert.equal(isModeOpen(offlineModes(s, jst('2026-12-23T20:00:00')), 'cw_patrol'), true);
+});
+
+test('全体が閉じていれば、通信が切れても1つずつのモードは開かない', () => {
+  const m = offlineModes({ catwars: false, _catwars_hours: cwHours({ base: { catwars: false, cw_chapter: true } }) }, jst('2026-12-23T20:00:00'));
+  for (const k of CATWARS_MODES) assert.equal(isModeOpen(m, k.key), false, k.key);
 });

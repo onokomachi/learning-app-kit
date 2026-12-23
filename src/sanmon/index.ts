@@ -487,14 +487,32 @@ export const SANMON_MODES = [
   { key: 'mock_test', label: '本番テスト', desc: '学校のテストの形で' },
 ] as const;
 
-export type SanmonModeKey = (typeof SANMON_MODES)[number]['key'];
+/**
+ * CAT-WARS の中の 1つずつのモード（2026-12-23 先生と決めた。PRISM の CAT-WARS タブで開け閉めする）。
+ * 全体の鍵 catwars が閉じていれば、サーバはぜんぶ false で返す。同時対戦だけは、書いていなければ閉じている。
+ * 名乗っていない子（おためし・体験）はモードを読まないので、ここでは止まらない。
+ */
+export const CATWARS_MODES = [
+  { key: 'cw_chapter', label: '章の出撃', desc: 'ストーリー（第1章〜第8章）' },
+  { key: 'cw_territory', label: '月のちず', desc: '区画の戦い・主・研究所' },
+  { key: 'cw_expedition', label: '週がわりの遠征', desc: '週ごとに変わる戦場とルール' },
+  { key: 'cw_patrol', label: 'パトロール', desc: 'わすれかけの項目から3問のミニ戦' },
+  { key: 'cw_legend', label: '伝説の宇宙ネコ', desc: '伝説のげきたい戦と試練' },
+  { key: 'cw_friend', label: 'なかまの基地', desc: '同じ学級の基地（名前・番号は出ない）に攻める' },
+  { key: 'cw_versus', label: '同時対戦', desc: '同じ学級の2人が、その場で対戦（はじめは閉じている）' },
+  { key: 'cw_training', label: 'くんれんじょう', desc: '単元の問題をといて、スタミナをためる' },
+] as const;
+export type CatwarsModeKey = (typeof CATWARS_MODES)[number]['key'];
+const isCatwarsKey = (key: string): boolean => key === 'catwars' || key.startsWith('cw_');
+
+export type SanmonModeKey = (typeof SANMON_MODES)[number]['key'] | CatwarsModeKey;
 
 /**
  * 先生が開けるまで閉じているモード（サーバの表に書いていなければ閉じている）。
  * サーバの _sanmon_effective_modes も、書いていなければ false を返す（古い kit のアプリでも閉じて見える）。
  * ここに無いモードは今までどおり「書いていなければ開いている」。
  */
-export const SANMON_MODES_DEFAULT_CLOSED = ['catwars'] as const satisfies readonly SanmonModeKey[];
+export const SANMON_MODES_DEFAULT_CLOSED = ['catwars', 'cw_versus'] as const satisfies readonly SanmonModeKey[];
 
 /**
  * 平日モード（2026-10-26 先生と決めた）。先生が PRISM で学級ごとにオンにすると、
@@ -519,11 +537,20 @@ export interface SanmonSchoolHours {
 /** 平日モードで閉じられるモード（ゲームだけ。練習・復習・本番テストは学習なので閉じない） */
 export const SCHOOL_HOURS_MODES = ['adventure', 'speed', 'monster', 'class_duel', 'catwars'] as const satisfies readonly SanmonModeKey[];
 /** 平日モードの はじめの値 */
+/** SANMON だけの平日モードの対象（2026-12-23〜 CAT-WARS は _catwars_hours に分けた。PRISM の SANMON タブが使う） */
+export const SANMON_SCHOOL_HOURS_MODES = ['adventure', 'speed', 'monster', 'class_duel'] as const satisfies readonly SanmonModeKey[];
 export const SCHOOL_HOURS_DEFAULT = { start: '08:00', end: '15:30', modes: [...SCHOOL_HOURS_MODES] as SanmonModeKey[] };
 
 /** 書いていないモードは開いている（false のときだけ閉じる）。SANMON_MODES_DEFAULT_CLOSED のモードだけは、書いていなければ閉じている */
 export type SanmonModes = Partial<Record<SanmonModeKey, boolean>> & {
+  /** SANMON の平日モード */
   _school_hours?: SanmonSchoolHours;
+  /** CAT-WARS の平日モード（2026-12-23〜。SANMON とは別） */
+  _catwars_hours?: SanmonSchoolHours;
+  /** 番号ごとの停止（SANMON） */
+  _student_lock?: boolean;
+  /** 番号ごとの停止（CAT-WARS。2026-12-23〜） */
+  _catwars_student_lock?: boolean;
   /** 読めなくて、きょうの覚えも無いので、ゲームのモードをぜんぶ閉じている（kit が付ける。サーバは返さない。2026-12-10） */
   _unavailable?: boolean;
 };
@@ -537,9 +564,16 @@ export function isModeOpen(modes: SanmonModes | null | undefined, key: SanmonMod
   return v !== false;
 }
 
+/** そのモードが見る平日モード（CAT-WARS は _catwars_hours、ほかは _school_hours） */
+export function schoolHoursOf(modes: SanmonModes | null | undefined, key: SanmonModeKey): SanmonSchoolHours | undefined {
+  if (!isCatwarsKey(key)) return modes?._school_hours;
+  // むかしのサーバの結果（きょうの覚え）では、catwars が _school_hours に入っている
+  return modes?._catwars_hours ?? (modes?._school_hours?.modes.includes('catwars') ? modes._school_hours : undefined);
+}
+
 /** そのモードが平日モード（授業の時間）で閉じているか */
 export function isSchoolHoursLocked(modes: SanmonModes | null | undefined, key: SanmonModeKey): boolean {
-  const sh = modes?._school_hours;
+  const sh = schoolHoursOf(modes, key);
   return !!sh?.enabled && !!sh.active && sh.modes.includes(key);
 }
 
@@ -552,9 +586,10 @@ export function modeLockMessage(modes: SanmonModes | null | undefined, key: Sanm
   // 読めなくて閉じているときは、先生が閉じたのではないので、そう言う（こわれたと思われない）
   if (modes?._unavailable) return MODES_UNAVAILABLE_MESSAGE;
   // 先生がまだ開いていない（平日モードの前の開け閉め base で閉じている）なら、時間の文は出さない（時間がきても開かないため）
-  const base = modes?._school_hours?.base;
-  if (isSchoolHoursLocked(modes, key) && (!base || isModeOpen(base, key))) {
-    return `いまは じゅぎょうの じかん。${modes!._school_hours!.end}から あそべるよ（れんしゅう・ふくしゅう・テストは できるよ）`;
+  const sh = schoolHoursOf(modes, key);
+  const base = sh?.base;
+  if (isSchoolHoursLocked(modes, key) && (!base || (isModeOpen(base, key) && (!key.startsWith('cw_') || isModeOpen(base, 'catwars'))))) {
+    return `いまは じゅぎょうの じかん。${sh!.end}から あそべるよ（れんしゅう・ふくしゅう・テストは できるよ）`;
   }
   return '先生が まだ ひらいていないよ';
 }
@@ -575,23 +610,32 @@ export function inSchoolHoursLocal(sh: Pick<SanmonSchoolHours, 'start' | 'end'>,
  * 先生の開け閉め（base。平日モードを入れる前）と、番号ごとの停止（_student_lock）は そのまま守る。
  */
 export function offlineModes(cached: SanmonModes, now = new Date()): SanmonModes {
-  const sh = cached._school_hours;
-  if (!sh?.enabled) return cached;
-  // 番号ごとの停止は、時間では開かない（覚えた結果のまま）
-  if ((cached as SanmonModes & { _student_lock?: boolean })._student_lock === true) return cached;
-  const openUntil = sh.open_until ? Date.parse(sh.open_until) : NaN;
-  const active = inSchoolHoursLocal(sh, now) && !(openUntil > now.getTime());
   const out: SanmonModes = { ...cached };
-  if (sh.base) {
-    // 先生の開け閉めに戻す。base に書いていないモードは「書いていない」（CAT-WARS は閉じ・ほかは開く）
-    for (const m of SANMON_MODES) {
-      const v = sh.base[m.key];
-      if (v === undefined) delete out[m.key]; else out[m.key] = v;
+  // SANMON と CAT-WARS は 平日モード・番号ごとの停止が別々（2026-12-23）。1つずつ同じやりかたで判定しなおす
+  const redo = (field: '_school_hours' | '_catwars_hours', locked: boolean | undefined, mine: (key: string) => boolean) => {
+    const sh = cached[field];
+    // 番号ごとの停止は、時間では開かない（覚えた結果のまま）
+    if (!sh?.enabled || locked === true) return;
+    const openUntil = sh.open_until ? Date.parse(sh.open_until) : NaN;
+    const active = inSchoolHoursLocal(sh, now) && !(openUntil > now.getTime());
+    // 先生の開け閉めに戻す。base に書いていないモードは「書いていない」（CAT-WARS・同時対戦は閉じ・ほかは開く）
+    // base が無い古いサーバでは、覚えた結果そのものを土台にする（先生が閉じたモードを開けない）
+    if (sh.base) {
+      for (const m of [...SANMON_MODES, ...CATWARS_MODES]) {
+        if (!mine(m.key)) continue;
+        const v = sh.base[m.key];
+        if (v === undefined) delete out[m.key]; else out[m.key] = v;
+      }
     }
-  }
-  // base が無い古いサーバでは、覚えた結果そのものを土台にする（先生が閉じたモードを開けない）
-  if (active) for (const k of sh.modes) out[k] = false;
-  out._school_hours = { ...sh, active };
+    if (active) for (const k of sh.modes) if (mine(k)) out[k] = false;
+    out[field] = { ...sh, active };
+  };
+  // むかしのサーバの覚え（_catwars_hours が無い）では、catwars も _school_hours に入っている
+  const old = cached._catwars_hours === undefined;
+  redo('_school_hours', cached._student_lock, (k) => !isCatwarsKey(k) || (old && k === 'catwars'));
+  redo('_catwars_hours', cached._catwars_student_lock, isCatwarsKey);
+  // 全体が閉じていれば、CAT-WARS の1つずつのモードも閉じる（サーバと同じ）
+  if (!isModeOpen(out, 'catwars')) for (const m of CATWARS_MODES) out[m.key] = false;
   return out;
 }
 
@@ -599,6 +643,7 @@ export function offlineModes(cached: SanmonModes, now = new Date()): SanmonModes
 export function unavailableModes(): SanmonModes {
   const m: SanmonModes = { _unavailable: true };
   for (const k of SCHOOL_HOURS_MODES) m[k] = false;
+  for (const c of CATWARS_MODES) m[c.key] = false;
   return m;
 }
 

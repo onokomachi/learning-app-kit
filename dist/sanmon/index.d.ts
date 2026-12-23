@@ -303,13 +303,52 @@ export declare const SANMON_MODES: readonly [{
     readonly label: "本番テスト";
     readonly desc: "学校のテストの形で";
 }];
-export type SanmonModeKey = (typeof SANMON_MODES)[number]['key'];
+/**
+ * CAT-WARS の中の 1つずつのモード（2026-12-23 先生と決めた。PRISM の CAT-WARS タブで開け閉めする）。
+ * 全体の鍵 catwars が閉じていれば、サーバはぜんぶ false で返す。同時対戦だけは、書いていなければ閉じている。
+ * 名乗っていない子（おためし・体験）はモードを読まないので、ここでは止まらない。
+ */
+export declare const CATWARS_MODES: readonly [{
+    readonly key: "cw_chapter";
+    readonly label: "章の出撃";
+    readonly desc: "ストーリー（第1章〜第8章）";
+}, {
+    readonly key: "cw_territory";
+    readonly label: "月のちず";
+    readonly desc: "区画の戦い・主・研究所";
+}, {
+    readonly key: "cw_expedition";
+    readonly label: "週がわりの遠征";
+    readonly desc: "週ごとに変わる戦場とルール";
+}, {
+    readonly key: "cw_patrol";
+    readonly label: "パトロール";
+    readonly desc: "わすれかけの項目から3問のミニ戦";
+}, {
+    readonly key: "cw_legend";
+    readonly label: "伝説の宇宙ネコ";
+    readonly desc: "伝説のげきたい戦と試練";
+}, {
+    readonly key: "cw_friend";
+    readonly label: "なかまの基地";
+    readonly desc: "同じ学級の基地（名前・番号は出ない）に攻める";
+}, {
+    readonly key: "cw_versus";
+    readonly label: "同時対戦";
+    readonly desc: "同じ学級の2人が、その場で対戦（はじめは閉じている）";
+}, {
+    readonly key: "cw_training";
+    readonly label: "くんれんじょう";
+    readonly desc: "単元の問題をといて、スタミナをためる";
+}];
+export type CatwarsModeKey = (typeof CATWARS_MODES)[number]['key'];
+export type SanmonModeKey = (typeof SANMON_MODES)[number]['key'] | CatwarsModeKey;
 /**
  * 先生が開けるまで閉じているモード（サーバの表に書いていなければ閉じている）。
  * サーバの _sanmon_effective_modes も、書いていなければ false を返す（古い kit のアプリでも閉じて見える）。
  * ここに無いモードは今までどおり「書いていなければ開いている」。
  */
-export declare const SANMON_MODES_DEFAULT_CLOSED: readonly ["catwars"];
+export declare const SANMON_MODES_DEFAULT_CLOSED: readonly ["catwars", "cw_versus"];
 /**
  * 平日モード（2026-10-26 先生と決めた）。先生が PRISM で学級ごとにオンにすると、
  * 月〜金（祝日をのぞく）の start〜end は、modes のモード（ゲームの5つ（SANMON の4つと CAT-WARS）から えらぶ）が閉じる。
@@ -332,6 +371,8 @@ export interface SanmonSchoolHours {
 /** 平日モードで閉じられるモード（ゲームだけ。練習・復習・本番テストは学習なので閉じない） */
 export declare const SCHOOL_HOURS_MODES: readonly ["adventure", "speed", "monster", "class_duel", "catwars"];
 /** 平日モードの はじめの値 */
+/** SANMON だけの平日モードの対象（2026-12-23〜 CAT-WARS は _catwars_hours に分けた。PRISM の SANMON タブが使う） */
+export declare const SANMON_SCHOOL_HOURS_MODES: readonly ["adventure", "speed", "monster", "class_duel"];
 export declare const SCHOOL_HOURS_DEFAULT: {
     start: string;
     end: string;
@@ -339,13 +380,22 @@ export declare const SCHOOL_HOURS_DEFAULT: {
 };
 /** 書いていないモードは開いている（false のときだけ閉じる）。SANMON_MODES_DEFAULT_CLOSED のモードだけは、書いていなければ閉じている */
 export type SanmonModes = Partial<Record<SanmonModeKey, boolean>> & {
+    /** SANMON の平日モード */
     _school_hours?: SanmonSchoolHours;
+    /** CAT-WARS の平日モード（2026-12-23〜。SANMON とは別） */
+    _catwars_hours?: SanmonSchoolHours;
+    /** 番号ごとの停止（SANMON） */
+    _student_lock?: boolean;
+    /** 番号ごとの停止（CAT-WARS。2026-12-23〜） */
+    _catwars_student_lock?: boolean;
     /** 読めなくて、きょうの覚えも無いので、ゲームのモードをぜんぶ閉じている（kit が付ける。サーバは返さない。2026-12-10） */
     _unavailable?: boolean;
 };
 /** 通信が切れていて、モードが分からないときに子どもに出す文 */
 export declare const MODES_UNAVAILABLE_MESSAGE = "\u3064\u3046\u3057\u3093\u304C \u3046\u307E\u304F \u3044\u304B\u306A\u3044\u3088\u3002\u3059\u3053\u3057 \u307E\u3063\u3066\u306D";
 export declare function isModeOpen(modes: SanmonModes | null | undefined, key: SanmonModeKey): boolean;
+/** そのモードが見る平日モード（CAT-WARS は _catwars_hours、ほかは _school_hours） */
+export declare function schoolHoursOf(modes: SanmonModes | null | undefined, key: SanmonModeKey): SanmonSchoolHours | undefined;
 /** そのモードが平日モード（授業の時間）で閉じているか */
 export declare function isSchoolHoursLocked(modes: SanmonModes | null | undefined, key: SanmonModeKey): boolean;
 /**
