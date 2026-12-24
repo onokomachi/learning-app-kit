@@ -12,8 +12,8 @@ export const seitakakkei: AppCatalog = {
   "subject": "算数",
   "grade": 5,
   "url": "https://syo5-seitakakukeitoennsyuu.vercel.app",
-  "generated_at": "2026-12-11",
-  "skill_count": 30,
+  "generated_at": "2026-12-24",
+  "skill_count": 36,
   "modules": [
     {
       "module_id": "sei",
@@ -227,6 +227,48 @@ export const seitakakkei: AppCatalog = {
           "skill_id": "katsu-approx",
           "label": "がい数で 答えよう",
           "desc": "四捨五入して 約 何m・何回",
+          "answer_kind": "q"
+        }
+      ]
+    },
+    {
+      "module_id": "kawari",
+      "title": "変わり方調べ",
+      "skills": [
+        {
+          "skill_id": "kawari-table",
+          "label": "表を うめよう",
+          "desc": "図を 見て 個数と 本数の 表を かんせい",
+          "answer_kind": "table"
+        },
+        {
+          "skill_id": "kawari-rule",
+          "label": "ふえ方の きまり",
+          "desc": "1つ ふえると いくつ ふえる？ はじめの 数は？",
+          "answer_kind": "q"
+        },
+        {
+          "skill_id": "kawari-meaning",
+          "label": "式と 図を むすぼう",
+          "desc": "式の 中の 数は 図の どの部分？",
+          "answer_kind": "q"
+        },
+        {
+          "skill_id": "kawari-calc",
+          "label": "大きい 数の ときは",
+          "desc": "30こ・50こ… 計算で もとめよう",
+          "answer_kind": "q"
+        },
+        {
+          "skill_id": "kawari-shiki",
+          "label": "□と ○の 式",
+          "desc": "カードを ならべて 式を 作ろう",
+          "answer_kind": "expr"
+        },
+        {
+          "skill_id": "kawari-back",
+          "label": "本数から こ数",
+          "desc": "何こ 作れる？ 逆に もとめよう",
           "answer_kind": "q"
         }
       ]
