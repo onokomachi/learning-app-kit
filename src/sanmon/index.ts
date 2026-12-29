@@ -113,6 +113,21 @@ export interface SanmonStatus {
    * サーバがまだ返さないとき・読めなかったときは 無い（＝今までどおり メーターだけで決める）。
    */
   opened?: string[];
+  /**
+   * サーバが「古い保存のまま」返した（2026-12-29〜。同時に数えなおせる2枠が埋まっていた、など）。apps が少し古いかもしれない。
+   * sanmon_status（全部の読み）の結果にだけ付く。画面は前の値のまま出し、少し待ってから1回だけ読みなおすとよい。
+   */
+  stale?: boolean;
+}
+
+export interface FetchSanmonStatusOptions {
+  /** 前に読んだ status（lite のとき apps をここから引きつぐ） */
+  prev?: SanmonStatus | null;
+  /**
+   * スタミナと町だけを軽く読む（sanmon_status_lite。2026-12-29〜）。prev があるときだけ。apps は prev のまま（熟達・テスト・階段・日数は読まない）。
+   * サーバに関数が無い（404）ときは ふつうの読み（sanmon_status）にして、このページでは もう軽い読みを試さない。
+   */
+  lite?: boolean;
 }
 
 export interface Meter { have: number; need: number; done: boolean }
@@ -257,7 +272,7 @@ export function openUnitKeys(units: readonly SanmonUnitProgress[]): Set<string> 
   return new Set(units.filter((u) => u.open).map((u) => u.key));
 }
 
-async function rpc<T>(config: ResolveConfig, fn: string, body: unknown): Promise<{ ok: true; data: T } | { ok: false; message: string }> {
+async function rpc<T>(config: ResolveConfig, fn: string, body: unknown): Promise<{ ok: true; data: T } | { ok: false; message: string; status?: number }> {
   const { supabaseUrl, supabaseKey } = config;
   if (!supabaseUrl || !supabaseKey) return { ok: false, message: 'がっきゅうポータルに つながっていません' };
   try {
@@ -266,7 +281,7 @@ async function rpc<T>(config: ResolveConfig, fn: string, body: unknown): Promise
       headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    if (!res.ok) return { ok: false, message: `よみこめませんでした (${res.status})` };
+    if (!res.ok) return { ok: false, message: `よみこめませんでした (${res.status})`, status: res.status };
     return { ok: true, data: (await res.json()) as T };
   } catch {
     return { ok: false, message: 'ネットに つながっていないようです' };
@@ -290,19 +305,44 @@ function reportOpenTowns(config: ResolveConfig, studentId: string, status: Sanmo
   } catch { /* あずけられなくても、次の読みこみでまた試す */ }
 }
 
-/** スタミナと、町を開ける判定に使う記録を読む */
-export async function fetchSanmonStatus(config: ResolveConfig, studentId: string) {
-  const r = await rpc<{ stamina: number; earned_today: number; apps: Record<string, SanmonAppRecord>; towns?: Record<string, number>; opened_towns?: string[] }>(config, 'sanmon_status', { p_student_id: studentId });
-  if (!r.ok) return r;
-  const d = r.data;
-  const status: SanmonStatus = { stamina: d.stamina ?? 0, earnedToday: d.earned_today ?? 0, apps: d.apps ?? {}, towns: d.towns ?? {} };
+/** sanmon_status_lite が無かったサーバ（このページの中だけ覚える） */
+const liteMissing = new Set<string>();
+
+/** opened_towns を status.opened に入れて、端末にも覚え、まだあずけていない町をあずける */
+function finishStatus(config: ResolveConfig, studentId: string, status: SanmonStatus, openedTowns: unknown): { ok: true; status: SanmonStatus } {
   // サーバが opened_towns を返すとき（SQL を流したあと）だけ opened を付ける。返さないときは 今までどおり メーターだけ
-  if (Array.isArray(d.opened_towns)) {
-    status.opened = d.opened_towns.filter((k) => typeof k === 'string');
+  if (Array.isArray(openedTowns)) {
+    status.opened = openedTowns.filter((k): k is string => typeof k === 'string');
     noteServerOpened(studentId, status.opened);   // 端末にも 覚える（足すだけ。loadOpenedTowns が 読めないとき つかう）
   }
   reportOpenTowns(config, studentId, status);
   return { ok: true as const, status };
+}
+
+/**
+ * スタミナと、町を開ける判定に使う記録を読む。
+ * opts.lite（prev つき）はスタミナと町だけを軽く読み、apps は prev のまま返す（バトルの前後など）。
+ */
+export async function fetchSanmonStatus(config: ResolveConfig, studentId: string, opts: FetchSanmonStatusOptions = {}) {
+  const url = config.supabaseUrl ?? '';
+  const prev = opts.prev;
+  if (opts.lite && prev && !liteMissing.has(url)) {
+    const r = await rpc<{ stamina: number; earned_today: number; towns?: Record<string, number>; opened_towns?: string[] }>(config, 'sanmon_status_lite', { p_student_id: studentId });
+    if (r.ok) {
+      const d = r.data;
+      const status: SanmonStatus = { stamina: d.stamina ?? 0, earnedToday: d.earned_today ?? 0, apps: prev.apps, towns: d.towns ?? {} };
+      if (prev.opened) status.opened = prev.opened;
+      return finishStatus(config, studentId, status, d.opened_towns);
+    }
+    if (r.status !== 404) return r;
+    liteMissing.add(url);
+  }
+  const r = await rpc<{ stamina: number; earned_today: number; apps: Record<string, SanmonAppRecord>; towns?: Record<string, number>; opened_towns?: string[]; stale?: boolean }>(config, 'sanmon_status', { p_student_id: studentId });
+  if (!r.ok) return r;
+  const d = r.data;
+  const status: SanmonStatus = { stamina: d.stamina ?? 0, earnedToday: d.earned_today ?? 0, apps: d.apps ?? {}, towns: d.towns ?? {} };
+  if (d.stale === true) status.stale = true;
+  return finishStatus(config, studentId, status, d.opened_towns);
 }
 
 /** その町で使えるスタミナ（町＋共通）。町の key は SANMON_UNITS の key。アプリの無い町は共通だけ */
@@ -505,7 +545,23 @@ export const CATWARS_MODES = [
 export type CatwarsModeKey = (typeof CATWARS_MODES)[number]['key'];
 const isCatwarsKey = (key: string): boolean => key === 'catwars' || key.startsWith('cw_');
 
-export type SanmonModeKey = (typeof SANMON_MODES)[number]['key'] | CatwarsModeKey;
+/**
+ * KOKUGO-CRAFT（国語の ゲーム。2026-12-29〜）の 2つの モード。開け閉めは CAT-WARS と 同じ しくみ（PRISM の KOKUGO-CRAFT タブ）。
+ * 書いていなければ 開いている（アプリ全体は class_app_access で 閉じて 始まる）。
+ * 平日モードで 閉じるのは せかい だけ（_kokugo_hours）。番号ごとの 停止（_kokugo_student_lock）も せかい だけ。
+ */
+export const KOKUGO_MODES = [
+  { key: 'kc_world', label: 'せかい', desc: 'ブロックの 世界を ぼうけんする' },
+  { key: 'kc_book', label: 'ことばの本', desc: '国語の 問題を といて 行動力を ためる' },
+] as const;
+export type KokugoModeKey = (typeof KOKUGO_MODES)[number]['key'];
+const isKokugoKey = (key: string): boolean => key.startsWith('kc_');
+/** 平日モードで閉じられる KOKUGO-CRAFT のモード（ことばの本は学習なので閉じない） */
+export const KOKUGO_SCHOOL_HOURS_MODES = ['kc_world'] as const satisfies readonly KokugoModeKey[];
+/** 番号ごとの停止で せかいが閉じているときの文（理由は出さない。SANMON・CAT-WARS と同じ） */
+export const KOKUGO_STUDENT_LOCK_MESSAGE = 'せんせいと おはなししてね';
+
+export type SanmonModeKey = (typeof SANMON_MODES)[number]['key'] | CatwarsModeKey | KokugoModeKey;
 
 /**
  * 先生が開けるまで閉じているモード（サーバの表に書いていなければ閉じている）。
@@ -551,6 +607,10 @@ export type SanmonModes = Partial<Record<SanmonModeKey, boolean>> & {
   _student_lock?: boolean;
   /** 番号ごとの停止（CAT-WARS。2026-12-23〜） */
   _catwars_student_lock?: boolean;
+  /** KOKUGO-CRAFT の平日モード（2026-12-29〜） */
+  _kokugo_hours?: SanmonSchoolHours;
+  /** 番号ごとの停止（KOKUGO-CRAFT。せかいだけ止まる） */
+  _kokugo_student_lock?: boolean;
   /** 読めなくて、きょうの覚えも無いので、ゲームのモードをぜんぶ閉じている（kit が付ける。サーバは返さない。2026-12-10） */
   _unavailable?: boolean;
 };
@@ -564,8 +624,9 @@ export function isModeOpen(modes: SanmonModes | null | undefined, key: SanmonMod
   return v !== false;
 }
 
-/** そのモードが見る平日モード（CAT-WARS は _catwars_hours、ほかは _school_hours） */
+/** そのモードが見る平日モード（CAT-WARS は _catwars_hours、KOKUGO-CRAFT は _kokugo_hours、ほかは _school_hours） */
 export function schoolHoursOf(modes: SanmonModes | null | undefined, key: SanmonModeKey): SanmonSchoolHours | undefined {
+  if (isKokugoKey(key)) return modes?._kokugo_hours;
   if (!isCatwarsKey(key)) return modes?._school_hours;
   // むかしのサーバの結果（きょうの覚え）では、catwars が _school_hours に入っている
   return modes?._catwars_hours ?? (modes?._school_hours?.modes.includes('catwars') ? modes._school_hours : undefined);
@@ -585,10 +646,14 @@ export function modeLockMessage(modes: SanmonModes | null | undefined, key: Sanm
   if (isModeOpen(modes, key)) return null;
   // 読めなくて閉じているときは、先生が閉じたのではないので、そう言う（こわれたと思われない）
   if (modes?._unavailable) return MODES_UNAVAILABLE_MESSAGE;
+  if (key === 'kc_world' && modes?._kokugo_student_lock) return KOKUGO_STUDENT_LOCK_MESSAGE;
   // 先生がまだ開いていない（平日モードの前の開け閉め base で閉じている）なら、時間の文は出さない（時間がきても開かないため）
   const sh = schoolHoursOf(modes, key);
   const base = sh?.base;
   if (isSchoolHoursLocked(modes, key) && (!base || (isModeOpen(base, key) && (!key.startsWith('cw_') || isModeOpen(base, 'catwars'))))) {
+    if (isKokugoKey(key)) {
+      return `いまは じゅぎょうの じかん。${sh!.end}から せかいに はいれるよ${isModeOpen(modes, 'kc_book') ? '（ことばの本は できるよ）' : ''}`;
+    }
     return `いまは じゅぎょうの じかん。${sh!.end}から あそべるよ（れんしゅう・ふくしゅう・テストは できるよ）`;
   }
   return '先生が まだ ひらいていないよ';
@@ -611,8 +676,8 @@ export function inSchoolHoursLocal(sh: Pick<SanmonSchoolHours, 'start' | 'end'>,
  */
 export function offlineModes(cached: SanmonModes, now = new Date()): SanmonModes {
   const out: SanmonModes = { ...cached };
-  // SANMON と CAT-WARS は 平日モード・番号ごとの停止が別々（2026-12-23）。1つずつ同じやりかたで判定しなおす
-  const redo = (field: '_school_hours' | '_catwars_hours', locked: boolean | undefined, mine: (key: string) => boolean) => {
+  // SANMON・CAT-WARS・KOKUGO-CRAFT は 平日モード・番号ごとの停止が別々。1つずつ同じやりかたで判定しなおす
+  const redo = (field: '_school_hours' | '_catwars_hours' | '_kokugo_hours', locked: boolean | undefined, mine: (key: string) => boolean) => {
     const sh = cached[field];
     // 番号ごとの停止は、時間では開かない（覚えた結果のまま）
     if (!sh?.enabled || locked === true) return;
@@ -621,7 +686,7 @@ export function offlineModes(cached: SanmonModes, now = new Date()): SanmonModes
     // 先生の開け閉めに戻す。base に書いていないモードは「書いていない」（CAT-WARS・同時対戦は閉じ・ほかは開く）
     // base が無い古いサーバでは、覚えた結果そのものを土台にする（先生が閉じたモードを開けない）
     if (sh.base) {
-      for (const m of [...SANMON_MODES, ...CATWARS_MODES]) {
+      for (const m of [...SANMON_MODES, ...CATWARS_MODES, ...KOKUGO_MODES]) {
         if (!mine(m.key)) continue;
         const v = sh.base[m.key];
         if (v === undefined) delete out[m.key]; else out[m.key] = v;
@@ -632,18 +697,20 @@ export function offlineModes(cached: SanmonModes, now = new Date()): SanmonModes
   };
   // むかしのサーバの覚え（_catwars_hours が無い）では、catwars も _school_hours に入っている
   const old = cached._catwars_hours === undefined;
-  redo('_school_hours', cached._student_lock, (k) => !isCatwarsKey(k) || (old && k === 'catwars'));
+  redo('_school_hours', cached._student_lock, (k) => (!isCatwarsKey(k) && !isKokugoKey(k)) || (old && k === 'catwars'));
   redo('_catwars_hours', cached._catwars_student_lock, isCatwarsKey);
+  redo('_kokugo_hours', cached._kokugo_student_lock, isKokugoKey);
   // 全体が閉じていれば、CAT-WARS の1つずつのモードも閉じる（サーバと同じ）
   if (!isModeOpen(out, 'catwars')) for (const m of CATWARS_MODES) out[m.key] = false;
   return out;
 }
 
-/** 読めなくて、きょうの覚えも無いとき：ゲームのモード（平日モードの対象の5つ）をぜんぶ閉じる。練習・復習・本番テストは今までどおり */
+/** 読めなくて、きょうの覚えも無いとき：ゲームのモード（平日モードの対象の5つ・CAT-WARS・KOKUGO-CRAFT のせかい）をぜんぶ閉じる。練習・復習・本番テスト・ことばの本は今までどおり */
 export function unavailableModes(): SanmonModes {
   const m: SanmonModes = { _unavailable: true };
   for (const k of SCHOOL_HOURS_MODES) m[k] = false;
   for (const c of CATWARS_MODES) m[c.key] = false;
+  for (const k of KOKUGO_SCHOOL_HOURS_MODES) m[k] = false;
   return m;
 }
 

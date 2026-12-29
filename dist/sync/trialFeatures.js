@@ -29,6 +29,10 @@ export const TRIAL_FEATURE_SETS = {
         { key: 'army', label: 'ネコ部隊・なかま・バフ' },
         { key: 'collection', label: 'あつめる（図鑑・バッジ・カプセル）' },
     ],
+    'kokugo-craft': [
+        { key: 'world', label: 'せかい' },
+        { key: 'book', label: 'ことばの本' },
+    ],
     whole: [],
 };
 const KOKUGO = new Set(['gongitsune', 'hitotsunohana', 'shiroiboushi', 'upandloose', 'kougeihin']);
@@ -42,6 +46,8 @@ export function trialFamilyOf(appId) {
         return 'sanmon';
     if (appId === 'catwars')
         return 'catwars';
+    if (appId === 'kokugo-craft')
+        return 'kokugo-craft';
     if (appId === 'tsunagi')
         return 'whole';
     return 'math';
