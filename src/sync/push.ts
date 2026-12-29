@@ -13,6 +13,7 @@ import { getStudent, subscribeStudent } from './student.js';
 import { isTrial } from './trialMode.js';
 import { effectivePerfectStreak } from '../review/scheduler.js';
 import { unsentRows, clearSkillSentMark } from './skillSent.js';
+import { createBatcher, syncFetch, SOON_MS, type SendOptions } from './batch.js';
 
 /** 送信する1スキルぶん。skill_id はカタログと同じ文字列にする。 */
 export interface PushRow {
@@ -38,7 +39,7 @@ export type PushConfig = Pick<SyncConfig, 'appId' | 'supabaseUrl' | 'supabaseKey
  * 学習記録を学級ポータルへ送る。
  * supabaseUrl / supabaseKey が無ければ何もしない（設定し忘れても壊れない）。
  */
-export async function pushSkillState(config: PushConfig, rows: PushRow[]): Promise<PushResult> {
+export async function pushSkillState(config: PushConfig, rows: PushRow[], opts: SendOptions = {}): Promise<PushResult> {
   const { appId, supabaseUrl, supabaseKey } = config;
   if (!supabaseUrl || !supabaseKey) return { ok: true, pushed: 0 };
   if (rows.length === 0) return { ok: true, pushed: 0 };
@@ -56,7 +57,7 @@ export async function pushSkillState(config: PushConfig, rows: PushRow[]): Promi
   if (unsent.rows.length === 0) return { ok: true, pushed: 0 };
 
   try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/sync_skill_state`, {
+    const res = await syncFetch(`${supabaseUrl}/rest/v1/rpc/sync_skill_state`, {
       method: 'POST',
       headers: {
         apikey: supabaseKey,
@@ -79,7 +80,7 @@ export async function pushSkillState(config: PushConfig, rows: PushRow[]): Promi
           last_ts: r.last_ts ?? null,
         })),
       }),
-    });
+    }, opts);
     if (!res.ok) return { ok: false, pushed: 0, error: `HTTP ${res.status}` };
     unsent.commit();
     return { ok: true, pushed: Number(await res.text()) };
@@ -89,17 +90,18 @@ export async function pushSkillState(config: PushConfig, rows: PushRow[]): Promi
 }
 
 /**
- * 送信をまとめる。何度呼んでも、最後の呼び出しから wait ミリ秒たってから1回だけ送る。
- * 画面の操作ごとに呼んでよい形にするためのもの。
+ * 送信をまとめる。画面の操作ごとに呼んでよい形にするためのもの。
+ * wait を省くと、最初の呼び出しから約30秒で1回送る（batch.ts）。
+ * wait を渡すと、最後の呼び出しから wait ミリ秒たってから1回だけ送る。
  */
-export function createPusher(config: PushConfig, wait = 3000) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+export function createPusher(config: PushConfig, wait?: number) {
   let latest: PushRow[] = [];
   let lastOnDone: ((r: PushResult) => void) | undefined;
+  const batcher = createBatcher((opts) => pushSkillState(config, latest, opts).then((r) => lastOnDone?.(r)));
 
-  const schedule = () => {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => { void pushSkillState(config, latest).then((r) => lastOnDone?.(r)); }, wait);
+  const schedule = (waitMs?: number) => {
+    if (wait !== undefined) batcher.restart(wait);
+    else batcher.request(waitMs);
   };
 
   /**
@@ -109,7 +111,7 @@ export function createPusher(config: PushConfig, wait = 3000) {
   subscribeStudent((s) => {
     // 名乗りが変わったら、前に送れた覚えは使わない（新しい名乗りには まだ届いていない）。ぜんぶ送りなおす
     clearSkillSentMark(config.appId);
-    if (s && latest.length > 0) schedule();
+    if (s && latest.length > 0) schedule(SOON_MS);
   });
 
   return (rows: PushRow[], onDone?: (r: PushResult) => void) => {

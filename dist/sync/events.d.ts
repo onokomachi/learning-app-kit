@@ -14,6 +14,7 @@
  */
 import type { LogLike } from './types.js';
 import type { PushConfig, PushResult } from './push.js';
+import { type SendOptions } from './batch.js';
 /** サーバへ送る1件。skill_id はカタログと同じ文字列にする。 */
 export interface EventRow {
     event_id: string;
@@ -70,10 +71,10 @@ export declare function toEventRows(logs: readonly LogLike[] | undefined, sinceT
  * 出来事を送る。設定が無ければ何もしない（設定し忘れても壊れない）。
  * 送信の失敗で学習を止めないので、例外は投げない。
  */
-export declare function pushEvents(config: PushConfig, rows: EventRow[]): Promise<PushResult>;
+export declare function pushEvents(config: PushConfig, rows: EventRow[], opts?: SendOptions): Promise<PushResult>;
 /**
  * 「まだ送っていない分を送り、送れたところまでを覚える」までを1つにしたもの。
  * マークは**成功したときだけ**進める。失敗したら次の機会に同じ分をもう一度送る。
  */
-export declare function flushEvents(config: PushConfig, logs: readonly LogLike[] | undefined): Promise<PushResult>;
+export declare function flushEvents(config: PushConfig, logs: readonly LogLike[] | undefined, opts?: SendOptions): Promise<PushResult>;
 //# sourceMappingURL=events.d.ts.map

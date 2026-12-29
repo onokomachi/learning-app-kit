@@ -2,6 +2,7 @@ import { getDeviceKey } from './device.js';
 import { getStudent } from './student.js';
 import { pairChecker } from './playMode.js';
 import { isTrial } from './trialMode.js';
+import { syncFetch } from './batch.js';
 /**
  * まちがいの型を送れる形にする。アプリが決める短い名前なので、制御文字を除いて40文字まで。
  * 空なら undefined（送らない）。サーバも同じ長さで切る。
@@ -101,7 +102,7 @@ export function toEventRows(logs, sinceTs) {
  * 出来事を送る。設定が無ければ何もしない（設定し忘れても壊れない）。
  * 送信の失敗で学習を止めないので、例外は投げない。
  */
-export async function pushEvents(config, rows) {
+export async function pushEvents(config, rows, opts = {}) {
     const { appId, supabaseUrl, supabaseKey } = config;
     if (!supabaseUrl || !supabaseKey)
         return { ok: true, pushed: 0 };
@@ -111,7 +112,7 @@ export async function pushEvents(config, rows) {
     if (isTrial())
         return { ok: true, pushed: 0 };
     try {
-        const res = await fetch(`${supabaseUrl}/rest/v1/rpc/sync_events`, {
+        const res = await syncFetch(`${supabaseUrl}/rest/v1/rpc/sync_events`, {
             method: 'POST',
             headers: {
                 apikey: supabaseKey,
@@ -124,7 +125,7 @@ export async function pushEvents(config, rows) {
                 p_student_id: getStudent()?.studentId ?? null,
                 p_events: rows,
             }),
-        });
+        }, opts);
         if (!res.ok)
             return { ok: false, pushed: 0, error: `HTTP ${res.status}` };
         return { ok: true, pushed: Number(await res.text()) };
@@ -137,7 +138,7 @@ export async function pushEvents(config, rows) {
  * 「まだ送っていない分を送り、送れたところまでを覚える」までを1つにしたもの。
  * マークは**成功したときだけ**進める。失敗したら次の機会に同じ分をもう一度送る。
  */
-export async function flushEvents(config, logs) {
+export async function flushEvents(config, logs, opts = {}) {
     const rows = toEventRows(logs, getSentMark(config.appId));
     if (rows.length === 0)
         return { ok: true, pushed: 0 };
@@ -146,9 +147,12 @@ export async function flushEvents(config, logs) {
         setSentMark(config.appId, rows[rows.length - 1].ts);
         return { ok: true, pushed: 0 };
     }
-    const r = await pushEvents(config, rows);
-    if (r.ok)
-        setSentMark(config.appId, rows[rows.length - 1].ts);
+    const studentId = getStudent()?.studentId ?? null;
+    const r = await pushEvents(config, rows, opts);
+    // 送っている間に 名乗りが変わったら 進めない（「ぜんぶ送りなおす」が 抜け落ちる）。先に終わった 新しい送信の印も 戻さない
+    if (r.ok && (getStudent()?.studentId ?? null) === studentId) {
+        setSentMark(config.appId, Math.max(getSentMark(config.appId), rows[rows.length - 1].ts));
+    }
     return r;
 }
 //# sourceMappingURL=events.js.map

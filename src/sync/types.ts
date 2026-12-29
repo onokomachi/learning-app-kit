@@ -54,7 +54,10 @@ export interface SyncConfig {
   supabaseUrl?: string;
   /** Supabase の publishable key（公開して良いキー。secret key は絶対に置かない） */
   supabaseKey?: string;
-  /** 書き込みをまとめる待ち時間(ms)。既定 3000 */
+  /**
+   * ふつうは省く：最初の未送信の書きこみから約30秒（±20%）でまとめて送る（起動時・名乗りの直後は3秒。batch.ts）。
+   * 渡すと、最後の書きこみから この時間(ms)たって送る。どちらも画面を隠すときは すぐ送る。
+   */
   debounceMs?: number;
   /** 同期の成否を受け取る（デバッグ用。既定は何もしない） */
   onSync?: (result: { ok: boolean; pushed: number; error?: string }) => void;

@@ -18,6 +18,7 @@ import { getStudent } from './student.js';
 import { pairChecker } from './playMode.js';
 import type { PushConfig, PushResult } from './push.js';
 import { isTrial } from './trialMode.js';
+import { syncFetch, type SendOptions } from './batch.js';
 
 /** サーバへ送る1件。skill_id はカタログと同じ文字列にする。 */
 export interface EventRow {
@@ -143,7 +144,7 @@ export function toEventRows(logs: readonly LogLike[] | undefined, sinceTs: numbe
  * 出来事を送る。設定が無ければ何もしない（設定し忘れても壊れない）。
  * 送信の失敗で学習を止めないので、例外は投げない。
  */
-export async function pushEvents(config: PushConfig, rows: EventRow[]): Promise<PushResult> {
+export async function pushEvents(config: PushConfig, rows: EventRow[], opts: SendOptions = {}): Promise<PushResult> {
   const { appId, supabaseUrl, supabaseKey } = config;
   if (!supabaseUrl || !supabaseKey) return { ok: true, pushed: 0 };
   if (rows.length === 0) return { ok: true, pushed: 0 };
@@ -151,7 +152,7 @@ export async function pushEvents(config: PushConfig, rows: EventRow[]): Promise<
   if (isTrial()) return { ok: true, pushed: 0 };
 
   try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/sync_events`, {
+    const res = await syncFetch(`${supabaseUrl}/rest/v1/rpc/sync_events`, {
       method: 'POST',
       headers: {
         apikey: supabaseKey,
@@ -164,7 +165,7 @@ export async function pushEvents(config: PushConfig, rows: EventRow[]): Promise<
         p_student_id: getStudent()?.studentId ?? null,
         p_events: rows,
       }),
-    });
+    }, opts);
     if (!res.ok) return { ok: false, pushed: 0, error: `HTTP ${res.status}` };
     return { ok: true, pushed: Number(await res.text()) };
   } catch (e) {
@@ -176,12 +177,16 @@ export async function pushEvents(config: PushConfig, rows: EventRow[]): Promise<
  * 「まだ送っていない分を送り、送れたところまでを覚える」までを1つにしたもの。
  * マークは**成功したときだけ**進める。失敗したら次の機会に同じ分をもう一度送る。
  */
-export async function flushEvents(config: PushConfig, logs: readonly LogLike[] | undefined): Promise<PushResult> {
+export async function flushEvents(config: PushConfig, logs: readonly LogLike[] | undefined, opts: SendOptions = {}): Promise<PushResult> {
   const rows = toEventRows(logs, getSentMark(config.appId));
   if (rows.length === 0) return { ok: true, pushed: 0 };
   // 体験中の記録は「送ったこと」にして進める。あとでこの端末で名乗っても、体験の分はだれかの記録にならない
   if (isTrial()) { setSentMark(config.appId, rows[rows.length - 1]!.ts); return { ok: true, pushed: 0 }; }
-  const r = await pushEvents(config, rows);
-  if (r.ok) setSentMark(config.appId, rows[rows.length - 1]!.ts);
+  const studentId = getStudent()?.studentId ?? null;
+  const r = await pushEvents(config, rows, opts);
+  // 送っている間に 名乗りが変わったら 進めない（「ぜんぶ送りなおす」が 抜け落ちる）。先に終わった 新しい送信の印も 戻さない
+  if (r.ok && (getStudent()?.studentId ?? null) === studentId) {
+    setSentMark(config.appId, Math.max(getSentMark(config.appId), rows[rows.length - 1]!.ts));
+  }
   return r;
 }

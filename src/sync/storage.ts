@@ -25,6 +25,7 @@ import { flushEvents, clearSentMark } from './events.js';
 import { isTrial } from './trialMode.js';
 import { effectivePerfectStreak } from '../review/scheduler.js';
 import { unsentRows, clearSkillSentMark } from './skillSent.js';
+import { createBatcher, syncFetch, SOON_MS, type SendOptions } from './batch.js';
 
 /** 端末内だけで完結する保存。Supabase を設定していないときはこれだけが動く。 */
 export const localAdapter: StateStorage = {
@@ -88,30 +89,19 @@ export function toRows(state: SyncableState) {
  * ——つまり「設定し忘れたら壊れる」のではなく「今までどおり動く」。
  */
 export function createSyncedStorage(config: SyncConfig): StateStorage {
-  const { appId, supabaseUrl, supabaseKey, debounceMs = 3000, onSync } = config;
+  const { appId, supabaseUrl, supabaseKey, debounceMs, onSync } = config;
   if (!supabaseUrl || !supabaseKey) return localAdapter;
 
-  let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: string | null = null;
 
-  const flush = async () => {
-    const raw = pending;
-    pending = null;
-    const state = parseSyncable(raw);
-    if (!state) return;
-    // 体験中は送らない（出来事は flushEvents の中で「送ったこと」にする）
-    if (isTrial()) { void flushEvents({ appId, supabaseUrl, supabaseKey }, state.logs); return; }
-    // 出来事（1問ごとの記録）は到達状況とは別に送る。
-    // 片方が失敗しても、もう片方は届く。
-    void flushEvents({ appId, supabaseUrl, supabaseKey }, state.logs);
-
+  const sendState = async (state: SyncableState, opts: SendOptions) => {
     // 前に送れた中身と同じ行は送らない（skillSent.ts）。送れたときだけ覚える
     const studentId = getStudent()?.studentId ?? null;
     const unsent = unsentRows(appId, studentId, toRows(state));
     const rows = unsent.rows;
     if (rows.length === 0) return;
     try {
-      const res = await fetch(`${supabaseUrl}/rest/v1/rpc/sync_skill_state`, {
+      const res = await syncFetch(`${supabaseUrl}/rest/v1/rpc/sync_skill_state`, {
         method: 'POST',
         headers: {
           apikey: supabaseKey,
@@ -125,7 +115,7 @@ export function createSyncedStorage(config: SyncConfig): StateStorage {
           p_student_id: studentId,
           p_rows: rows,
         }),
-      });
+      }, opts);
       // 関数は「実際に書き込めた件数」を返す。巻き戻し防止で弾かれた行はここに含まれない
       if (res.ok) unsent.commit();
       const accepted = res.ok ? Number(await res.text()) : 0;
@@ -136,14 +126,28 @@ export function createSyncedStorage(config: SyncConfig): StateStorage {
     }
   };
 
+  const flush = async (opts: SendOptions) => {
+    const raw = pending;
+    pending = null;
+    const state = parseSyncable(raw);
+    if (!state) return;
+    // 出来事（1問ごとの記録）は到達状況とは別に送る。片方が失敗しても、もう片方は届く。
+    const events = flushEvents({ appId, supabaseUrl, supabaseKey }, state.logs, opts);
+    // 体験中は送らない（出来事は flushEvents の中で「送ったこと」にする）
+    if (isTrial()) { await events; return; }
+    await Promise.allSettled([events, sendState(state, opts)]);
+  };
+  const batcher = createBatcher(flush);
+
   /** 直近に端末へ書かれた中身。名乗りが後から決まったときに送り直すために持っておく */
   let lastValue: string | null = null;
 
-  const schedule = (value: string) => {
+  /** waitMs を省くと まとめ送り（約30秒）。debounceMs を渡したアプリは、最後の書きこみから その時間 */
+  const schedule = (value: string, waitMs?: number) => {
     lastValue = value;
     pending = value;
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => void flush(), debounceMs);
+    if (debounceMs !== undefined) batcher.restart(debounceMs);
+    else batcher.request(waitMs);
   };
 
   let sentOnStartup = false;
@@ -163,7 +167,7 @@ export function createSyncedStorage(config: SyncConfig): StateStorage {
     // 名乗る前に溜めた分も、あとから正しくその子のものになる。
     clearSentMark(appId);
     clearSkillSentMark(appId);
-    if (lastValue) schedule(lastValue);
+    if (lastValue) schedule(lastValue, SOON_MS);
   });
 
   return {
@@ -181,7 +185,7 @@ export function createSyncedStorage(config: SyncConfig): StateStorage {
       const value = localAdapter.getItem(name);
       if (!sentOnStartup) {
         sentOnStartup = true;
-        if (typeof value === 'string' && value) schedule(value);
+        if (typeof value === 'string' && value) schedule(value, SOON_MS);
       }
       return value;
     },

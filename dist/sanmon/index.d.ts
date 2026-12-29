@@ -170,6 +170,7 @@ export declare function openUnitKeys(units: readonly SanmonUnitProgress[]): Set<
 /**
  * スタミナと、町を開ける判定に使う記録を読む。
  * opts.lite（prev つき）はスタミナと町だけを軽く読み、apps は prev のまま返す（バトルの前後など）。
+ * このページに 送る前の記録があれば、先に送る（今の正解が スタミナに入るように。長くても2.5秒）。
  */
 export declare function fetchSanmonStatus(config: ResolveConfig, studentId: string, opts?: FetchSanmonStatusOptions): Promise<{
     ok: false;
