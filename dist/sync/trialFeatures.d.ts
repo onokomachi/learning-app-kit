@@ -7,9 +7,10 @@
  * - 英語：教材A・教材B・Can-Do チェック
  * - SANMON：モード（クラス対戦は学級が要るので、体験ではいつも閉じる）
  * - CAT-WARS：ホームの入口の3つ（出撃・ネコ部隊・あつめる。2026-11-16 CW-5c）。SANMON と同じく 少なく
+ * - KOKUGO-CRAFT（国語のゲーム。2026-12-29〜）：せかい・ことばの本（'kokugo' は本文のある国語の単元なので別の種類）
  * - つなぎ言葉：項目なし（アプリ全体を出す／出さないだけ）
  */
-export type TrialFamily = 'math' | 'kokugo' | 'eigo' | 'sanmon' | 'catwars' | 'whole';
+export type TrialFamily = 'math' | 'kokugo' | 'eigo' | 'sanmon' | 'catwars' | 'kokugo-craft' | 'whole';
 export interface TrialFeature {
     key: string;
     label: string;
