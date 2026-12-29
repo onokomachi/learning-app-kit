@@ -1,3 +1,12 @@
+/**
+ * 自分の記録をサーバから読む。子ども用ハブが「きょうの ふくしゅう」を
+ * 単元をまたいで出すために使う。
+ *
+ * 単元アプリはこれを使わない。アプリ側の正本はあくまで端末の localStorage で、
+ * サーバから引き戻すと「どちらが正しいか」の問題が生まれるため。
+ * ハブは自分の記録を持っていないので、読む側に回る。
+ */
+import { flushPendingSync } from './batch.js';
 import { isMastered } from '../review/scheduler.js';
 /**
  * サーバの1行（端末をまとめた記録）が「熟達（5問れんぞくノーミス）」か。
@@ -17,6 +26,7 @@ export async function fetchMyProgress(config, studentId) {
         return { ok: true, rows: [] };
     if (!studentId)
         return { ok: true, rows: [] };
+    await flushPendingSync(); // いま解いたぶんも 入った記録を読む（無ければ 通信0件）
     try {
         const res = await fetch(`${supabaseUrl}/rest/v1/rpc/my_skill_state`, {
             method: 'POST',

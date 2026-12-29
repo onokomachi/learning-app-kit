@@ -363,7 +363,12 @@ export function sanmonTrialEarn(input) {
  * ぼうけんの町のバトルは reason の後ろに「@町の key」を付ける（例 'wild@div1'）。サーバが 町 → 共通 の順に使う。@ が無いと共通だけ。
  */
 export async function spendStamina(config, studentId, eventId, amount = SANMON_RULES.battleCost, reason = '') {
-    const r = await rpc(config, 'sanmon_spend', { p_student_id: studentId, p_event_id: eventId, p_amount: amount, p_reason: reason });
+    const spend = () => rpc(config, 'sanmon_spend', { p_student_id: studentId, p_event_id: eventId, p_amount: amount, p_reason: reason });
+    let r = await spend();
+    // たりないと言われても、いま解いたぶんが まだ サーバに届いていないだけかもしれない（記録は約30秒で まとめて送る）。
+    // あれば送ってから 1回だけ やりなおす。ふだんの出撃は 待たせない。サーバは event_id で見分けるので 二重に引かれない
+    if (r.ok && !r.data.ok && await flushPendingSync())
+        r = await spend();
     if (!r.ok)
         return { ok: false, stamina: null, message: r.message };
     return r.data.ok

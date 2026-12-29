@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSyncedStorage } from './storage.js';
 import { flushEvents, getSentMark, clearSentMark } from './events.js';
+import { fetchMyProgress } from './pull.js';
 import { flushPendingSync, syncFetch, _resetBatchForTest } from './batch.js';
-import { fetchSanmonStatus } from '../sanmon/index.js';
+import { fetchSanmonStatus, spendStamina } from '../sanmon/index.js';
 
 const map = new Map<string, string>();
 (globalThis as any).localStorage = {
@@ -271,4 +272,42 @@ test('debounceMs を渡したら 今までどおり（最後の書きこみか�
   doc.visibilityState = 'hidden';
   listeners.visibilitychange!();
   assert.equal(sends('b-explicit').length, 2);
+});
+
+test('スタミナが たりないと言われたら、たまった分を送ってから 1回だけ やりなおす（同じ event_id）', async () => {
+  setup();
+  const s = storage('b-spend');
+  s.setItem('k', saved(1));
+  const arrived = () => sends('b-spend').length > 0;
+  respond = (c) => (c.fn === 'sanmon_spend'
+    ? { ok: true, status: 200, json: async () => (arrived() ? { ok: true, stamina: 3 } : { ok: false, stamina: 0 }) }
+    : okRes());
+  const r = await spendStamina(CFG, 'stu', 'ev1', 2, 'catwars@div1');
+  assert.equal(r.ok, true);
+  const spends = calls.filter((c) => c.fn === 'sanmon_spend');
+  assert.deepEqual(spends.map((c) => c.body.p_event_id), ['ev1', 'ev1']);
+});
+
+test('スタミナが たりているときは 記録の送信を 待たず、たまった分が無ければ やりなおさない', async () => {
+  setup();
+  const s = storage('b-spend2');
+  s.setItem('k', saved(1));
+  respond = (c) => (c.fn === 'sanmon_spend' ? { ok: true, status: 200, json: async () => ({ ok: true, stamina: 3 }) } : okRes());
+  assert.equal((await spendStamina(CFG, 'stu', 'ev2', 2)).ok, true);
+  assert.equal(sends('b-spend2').length, 0, 'まとめ送りのまま');
+  await flushPendingSync();
+  calls = [];
+  respond = (c) => (c.fn === 'sanmon_spend' ? { ok: true, status: 200, json: async () => ({ ok: false, stamina: 0 }) } : okRes());
+  assert.equal((await spendStamina(CFG, 'stu', 'ev3', 2)).ok, false);
+  assert.equal(calls.length, 1);
+});
+
+test('fetchMyProgress は たまった分を 送ってから 読む', async () => {
+  setup();
+  const s = storage('b-prog');
+  s.setItem('k', saved(1));
+  await fetchMyProgress(CFG, 'stu');
+  const order = calls.map((c) => c.fn);
+  assert.equal(order.at(-1), 'my_skill_state');
+  assert.ok(order.includes('sync_events'));
 });

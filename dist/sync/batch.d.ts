@@ -28,9 +28,9 @@ export interface Batcher {
 export declare function createBatcher(run: (opts: SendOptions) => Promise<unknown>): Batcher;
 /**
  * まだ送っていない記録を いま送り、終わるまで（長くても maxWaitMs）待つ。
- * 予定も 送信中も 無ければ 通信0件で すぐ返る。投げない。
+ * 予定も 送信中も 無ければ 通信0件で すぐ返る。投げない。返すのは「送るもの（送信中を ふくむ）が あったか」。
  */
-export declare function flushPendingSync(maxWaitMs?: number): Promise<void>;
+export declare function flushPendingSync(maxWaitMs?: number): Promise<boolean>;
 /** 送信用の fetch。keepalive は 本文（送っている途中の分も 合わせる）が 上限以下のときだけ 付ける */
 export declare function syncFetch(url: string, init: {
     method: string;
