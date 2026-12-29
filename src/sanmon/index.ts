@@ -113,6 +113,21 @@ export interface SanmonStatus {
    * サーバがまだ返さないとき・読めなかったときは 無い（＝今までどおり メーターだけで決める）。
    */
   opened?: string[];
+  /**
+   * サーバが「古い保存のまま」返した（2026-12-29〜。同時に数えなおせる2枠が埋まっていた、など）。apps が少し古いかもしれない。
+   * sanmon_status（全部の読み）の結果にだけ付く。画面は前の値のまま出し、少し待ってから1回だけ読みなおすとよい。
+   */
+  stale?: boolean;
+}
+
+export interface FetchSanmonStatusOptions {
+  /** 前に読んだ status（lite のとき apps をここから引きつぐ） */
+  prev?: SanmonStatus | null;
+  /**
+   * スタミナと町だけを軽く読む（sanmon_status_lite。2026-12-29〜）。prev があるときだけ。apps は prev のまま（熟達・テスト・階段・日数は読まない）。
+   * サーバに関数が無い（404）ときは ふつうの読み（sanmon_status）にして、このページでは もう軽い読みを試さない。
+   */
+  lite?: boolean;
 }
 
 export interface Meter { have: number; need: number; done: boolean }
@@ -257,7 +272,7 @@ export function openUnitKeys(units: readonly SanmonUnitProgress[]): Set<string> 
   return new Set(units.filter((u) => u.open).map((u) => u.key));
 }
 
-async function rpc<T>(config: ResolveConfig, fn: string, body: unknown): Promise<{ ok: true; data: T } | { ok: false; message: string }> {
+async function rpc<T>(config: ResolveConfig, fn: string, body: unknown): Promise<{ ok: true; data: T } | { ok: false; message: string; status?: number }> {
   const { supabaseUrl, supabaseKey } = config;
   if (!supabaseUrl || !supabaseKey) return { ok: false, message: 'がっきゅうポータルに つながっていません' };
   try {
@@ -266,7 +281,7 @@ async function rpc<T>(config: ResolveConfig, fn: string, body: unknown): Promise
       headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    if (!res.ok) return { ok: false, message: `よみこめませんでした (${res.status})` };
+    if (!res.ok) return { ok: false, message: `よみこめませんでした (${res.status})`, status: res.status };
     return { ok: true, data: (await res.json()) as T };
   } catch {
     return { ok: false, message: 'ネットに つながっていないようです' };
@@ -290,19 +305,44 @@ function reportOpenTowns(config: ResolveConfig, studentId: string, status: Sanmo
   } catch { /* あずけられなくても、次の読みこみでまた試す */ }
 }
 
-/** スタミナと、町を開ける判定に使う記録を読む */
-export async function fetchSanmonStatus(config: ResolveConfig, studentId: string) {
-  const r = await rpc<{ stamina: number; earned_today: number; apps: Record<string, SanmonAppRecord>; towns?: Record<string, number>; opened_towns?: string[] }>(config, 'sanmon_status', { p_student_id: studentId });
-  if (!r.ok) return r;
-  const d = r.data;
-  const status: SanmonStatus = { stamina: d.stamina ?? 0, earnedToday: d.earned_today ?? 0, apps: d.apps ?? {}, towns: d.towns ?? {} };
+/** sanmon_status_lite が無かったサーバ（このページの中だけ覚える） */
+const liteMissing = new Set<string>();
+
+/** opened_towns を status.opened に入れて、端末にも覚え、まだあずけていない町をあずける */
+function finishStatus(config: ResolveConfig, studentId: string, status: SanmonStatus, openedTowns: unknown): { ok: true; status: SanmonStatus } {
   // サーバが opened_towns を返すとき（SQL を流したあと）だけ opened を付ける。返さないときは 今までどおり メーターだけ
-  if (Array.isArray(d.opened_towns)) {
-    status.opened = d.opened_towns.filter((k) => typeof k === 'string');
+  if (Array.isArray(openedTowns)) {
+    status.opened = openedTowns.filter((k): k is string => typeof k === 'string');
     noteServerOpened(studentId, status.opened);   // 端末にも 覚える（足すだけ。loadOpenedTowns が 読めないとき つかう）
   }
   reportOpenTowns(config, studentId, status);
   return { ok: true as const, status };
+}
+
+/**
+ * スタミナと、町を開ける判定に使う記録を読む。
+ * opts.lite（prev つき）はスタミナと町だけを軽く読み、apps は prev のまま返す（バトルの前後など）。
+ */
+export async function fetchSanmonStatus(config: ResolveConfig, studentId: string, opts: FetchSanmonStatusOptions = {}) {
+  const url = config.supabaseUrl ?? '';
+  const prev = opts.prev;
+  if (opts.lite && prev && !liteMissing.has(url)) {
+    const r = await rpc<{ stamina: number; earned_today: number; towns?: Record<string, number>; opened_towns?: string[] }>(config, 'sanmon_status_lite', { p_student_id: studentId });
+    if (r.ok) {
+      const d = r.data;
+      const status: SanmonStatus = { stamina: d.stamina ?? 0, earnedToday: d.earned_today ?? 0, apps: prev.apps, towns: d.towns ?? {} };
+      if (prev.opened) status.opened = prev.opened;
+      return finishStatus(config, studentId, status, d.opened_towns);
+    }
+    if (r.status !== 404) return r;
+    liteMissing.add(url);
+  }
+  const r = await rpc<{ stamina: number; earned_today: number; apps: Record<string, SanmonAppRecord>; towns?: Record<string, number>; opened_towns?: string[]; stale?: boolean }>(config, 'sanmon_status', { p_student_id: studentId });
+  if (!r.ok) return r;
+  const d = r.data;
+  const status: SanmonStatus = { stamina: d.stamina ?? 0, earnedToday: d.earned_today ?? 0, apps: d.apps ?? {}, towns: d.towns ?? {} };
+  if (d.stale === true) status.stale = true;
+  return finishStatus(config, studentId, status, d.opened_towns);
 }
 
 /** その町で使えるスタミナ（町＋共通）。町の key は SANMON_UNITS の key。アプリの無い町は共通だけ */

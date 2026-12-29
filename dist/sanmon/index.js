@@ -180,7 +180,7 @@ async function rpc(config, fn, body) {
             body: JSON.stringify(body),
         });
         if (!res.ok)
-            return { ok: false, message: `よみこめませんでした (${res.status})` };
+            return { ok: false, message: `よみこめませんでした (${res.status})`, status: res.status };
         return { ok: true, data: (await res.json()) };
     }
     catch {
@@ -205,20 +205,46 @@ function reportOpenTowns(config, studentId, status) {
     }
     catch { /* あずけられなくても、次の読みこみでまた試す */ }
 }
-/** スタミナと、町を開ける判定に使う記録を読む */
-export async function fetchSanmonStatus(config, studentId) {
+/** sanmon_status_lite が無かったサーバ（このページの中だけ覚える） */
+const liteMissing = new Set();
+/** opened_towns を status.opened に入れて、端末にも覚え、まだあずけていない町をあずける */
+function finishStatus(config, studentId, status, openedTowns) {
+    // サーバが opened_towns を返すとき（SQL を流したあと）だけ opened を付ける。返さないときは 今までどおり メーターだけ
+    if (Array.isArray(openedTowns)) {
+        status.opened = openedTowns.filter((k) => typeof k === 'string');
+        noteServerOpened(studentId, status.opened); // 端末にも 覚える（足すだけ。loadOpenedTowns が 読めないとき つかう）
+    }
+    reportOpenTowns(config, studentId, status);
+    return { ok: true, status };
+}
+/**
+ * スタミナと、町を開ける判定に使う記録を読む。
+ * opts.lite（prev つき）はスタミナと町だけを軽く読み、apps は prev のまま返す（バトルの前後など）。
+ */
+export async function fetchSanmonStatus(config, studentId, opts = {}) {
+    const url = config.supabaseUrl ?? '';
+    const prev = opts.prev;
+    if (opts.lite && prev && !liteMissing.has(url)) {
+        const r = await rpc(config, 'sanmon_status_lite', { p_student_id: studentId });
+        if (r.ok) {
+            const d = r.data;
+            const status = { stamina: d.stamina ?? 0, earnedToday: d.earned_today ?? 0, apps: prev.apps, towns: d.towns ?? {} };
+            if (prev.opened)
+                status.opened = prev.opened;
+            return finishStatus(config, studentId, status, d.opened_towns);
+        }
+        if (r.status !== 404)
+            return r;
+        liteMissing.add(url);
+    }
     const r = await rpc(config, 'sanmon_status', { p_student_id: studentId });
     if (!r.ok)
         return r;
     const d = r.data;
     const status = { stamina: d.stamina ?? 0, earnedToday: d.earned_today ?? 0, apps: d.apps ?? {}, towns: d.towns ?? {} };
-    // サーバが opened_towns を返すとき（SQL を流したあと）だけ opened を付ける。返さないときは 今までどおり メーターだけ
-    if (Array.isArray(d.opened_towns)) {
-        status.opened = d.opened_towns.filter((k) => typeof k === 'string');
-        noteServerOpened(studentId, status.opened); // 端末にも 覚える（足すだけ。loadOpenedTowns が 読めないとき つかう）
-    }
-    reportOpenTowns(config, studentId, status);
-    return { ok: true, status };
+    if (d.stale === true)
+        status.stale = true;
+    return finishStatus(config, studentId, status, d.opened_towns);
 }
 /** その町で使えるスタミナ（町＋共通）。町の key は SANMON_UNITS の key。アプリの無い町は共通だけ */
 export function staminaForTown(status, townKey) {

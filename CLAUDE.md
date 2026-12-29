@@ -36,6 +36,8 @@
 カタログ `catwars`（教科「ゲーム」・url は `apps.url` と同じ。2026-11-16 CW-5c〜）は `scripts/gen-catwars-catalog.ts` で作る（単元アプリのカタログを変えたら作り直す）。セーブは `loadCatwarsSave`／`saveCatwarsSave`。バトル1回の数は `sanmonBattleCost`。
 体験版の項目は `TRIAL_FEATURE_SETS.catwars`（出撃・ネコ部隊・あつめる）。`JoinGate` の `playMode={false}` で SOLO/DUO を出さない（CAT-WARS が使う。既定は true）。
 
+**SANMON の読みは2種類（2026-12-29〜。0.51.0）**：`fetchSanmonStatus(config, id, { prev, lite: true })` は スタミナと町だけの軽い読み（`sanmon_status_lite`。apps は `prev` のまま。関数が無いサーバ＝404 は そのページで `sanmon_status` に落ちる）。引数なしは今までどおり全部の読み。サーバが古い保存のまま返したとき `status.stale`（サーバは PRISM の `supabase/sql/2026-12-29-sanmon-status-tiers.sql`）。
+
 <!-- platform:begin（learning-app-kit が配る。手で書きかえない。直すときは kit の platform/CLAUDE.common.md） -->
 **CAT-WARS のモードは8つに分かれた（2026-12-23〜。0.49.0）**：`CATWARS_MODES`（`cw_*`。同時対戦 `cw_versus` だけ書いていなければ閉じる）。平日モードは `_catwars_hours`・番号の停止は `_catwars_student_lock` で、SANMON の `_school_hours`・`_student_lock` と別。全体の鍵 `catwars` が閉じていれば `cw_*` もぜんぶ閉じる。判定・文は `isModeOpen`・`modeLockMessage` を通す（どちらの平日モードを見るかは kit が決める）。
 

@@ -84,6 +84,20 @@ export interface SanmonStatus {
      * サーバがまだ返さないとき・読めなかったときは 無い（＝今までどおり メーターだけで決める）。
      */
     opened?: string[];
+    /**
+     * サーバが「古い保存のまま」返した（2026-12-29〜。同時に数えなおせる2枠が埋まっていた、など）。apps が少し古いかもしれない。
+     * sanmon_status（全部の読み）の結果にだけ付く。画面は前の値のまま出し、少し待ってから1回だけ読みなおすとよい。
+     */
+    stale?: boolean;
+}
+export interface FetchSanmonStatusOptions {
+    /** 前に読んだ status（lite のとき apps をここから引きつぐ） */
+    prev?: SanmonStatus | null;
+    /**
+     * スタミナと町だけを軽く読む（sanmon_status_lite。2026-12-29〜）。prev があるときだけ。apps は prev のまま（熟達・テスト・階段・日数は読まない）。
+     * サーバに関数が無い（404）ときは ふつうの読み（sanmon_status）にして、このページでは もう軽い読みを試さない。
+     */
+    lite?: boolean;
 }
 export interface Meter {
     have: number;
@@ -153,10 +167,14 @@ export declare function levelCapFor(shards: number): number;
 export declare function sanmonShards(status: SanmonStatus | null, catalogs?: Record<string, AppCatalog>): SanmonShards[];
 /** 開いている町の記号（SANMON の UNIT_KEYS）の集合 */
 export declare function openUnitKeys(units: readonly SanmonUnitProgress[]): Set<string>;
-/** スタミナと、町を開ける判定に使う記録を読む */
-export declare function fetchSanmonStatus(config: ResolveConfig, studentId: string): Promise<{
+/**
+ * スタミナと、町を開ける判定に使う記録を読む。
+ * opts.lite（prev つき）はスタミナと町だけを軽く読み、apps は prev のまま返す（バトルの前後など）。
+ */
+export declare function fetchSanmonStatus(config: ResolveConfig, studentId: string, opts?: FetchSanmonStatusOptions): Promise<{
     ok: false;
     message: string;
+    status?: number;
 } | {
     ok: true;
     status: SanmonStatus;
@@ -252,6 +270,7 @@ export declare function spendStamina(config: ResolveConfig, studentId: string, e
 export declare function loadSanmonSave(config: ResolveConfig, studentId: string): Promise<{
     ok: false;
     message: string;
+    status?: number;
 } | {
     ok: true;
     data: Record<string, unknown> | null;
@@ -261,6 +280,7 @@ export declare function saveSanmonSave(config: ResolveConfig, studentId: string,
 export declare function loadCatwarsSave(config: ResolveConfig, studentId: string): Promise<{
     ok: false;
     message: string;
+    status?: number;
 } | {
     ok: true;
     data: Record<string, unknown> | null;

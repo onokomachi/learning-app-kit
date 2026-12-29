@@ -415,3 +415,62 @@ test('単元アプリができた3町（大きい数・折れ線・角）：ア�
   assert.equal(sanmonUnits(empty).find((u) => u.key === 'rounding')!.open, false);
   assert.equal(sanmonBattleCost(null, 'rounding'), 5);
 });
+
+test('fetchSanmonStatus lite: prev の apps を引きつぎ、スタミナと町だけ新しくする／関数が無ければ sanmon_status に落ちて、以後は試さない', async () => {
+  const calls: string[] = [];
+  const orig = globalThis.fetch;
+  let liteStatus = 200;
+  let full: any = { stamina: 9, earned_today: 2, apps: { gaisu: { mastered: ['x'], tests: {}, trial: 0, solo_days: 1 } }, towns: { rounding: 4 }, opened_towns: ['rounding'] };
+  globalThis.fetch = (async (url: any) => {
+    const fn = String(url).split('/rpc/')[1];
+    calls.push(fn);
+    if (fn === 'sanmon_status_lite') {
+      return liteStatus === 200
+        ? { ok: true, status: 200, json: async () => ({ stamina: 3, earned_today: 5, towns: { rounding: 1 }, opened_towns: ['rounding', 'area'], lite: true }) }
+        : { ok: false, status: liteStatus, json: async () => ({}) };
+    }
+    return { ok: true, status: 200, json: async () => (fn === 'sanmon_status' ? full : {}) };
+  }) as any;
+  const prev: SanmonStatus = { stamina: 0, earnedToday: 0, apps: { gaisu: { mastered: ['a'], tests: {}, trial: 0.2, solo_days: 2 } }, opened: ['rounding'] };
+  const reads = () => calls.filter((c) => c === 'sanmon_status' || c === 'sanmon_status_lite');
+  try {
+    const cfg = { supabaseUrl: 'https://lite.test', supabaseKey: 'k' } as any;
+    // prev が無ければ ふつうの読み
+    await fetchSanmonStatus(cfg, 'stu-lite-1', { lite: true });
+    // ふつうの呼び方（2引数）も 変わらない
+    await fetchSanmonStatus(cfg, 'stu-lite-1');
+    assert.deepEqual(reads(), ['sanmon_status', 'sanmon_status']);
+    calls.length = 0;
+    const r = await fetchSanmonStatus(cfg, 'stu-lite-1', { lite: true, prev });
+    assert.ok(r.ok);
+    if (r.ok) {
+      assert.equal(r.status.apps, prev.apps);
+      assert.equal(r.status.stamina, 3);
+      assert.equal(r.status.earnedToday, 5);
+      assert.deepEqual(r.status.towns, { rounding: 1 });
+      assert.deepEqual(r.status.opened, ['rounding', 'area']);
+      assert.equal(r.status.stale, undefined);
+    }
+    assert.deepEqual(reads(), ['sanmon_status_lite']);
+    // 500 は 失敗のまま（全部の読みに 逃げない＝読み直しを 増やさない）
+    calls.length = 0; liteStatus = 500;
+    const f = await fetchSanmonStatus(cfg, 'stu-lite-1', { lite: true, prev });
+    assert.equal(f.ok, false);
+    assert.deepEqual(reads(), ['sanmon_status_lite']);
+    // 404（関数が無い）は sanmon_status に落ち、そのページでは もう lite を試さない
+    calls.length = 0; liteStatus = 404;
+    const g = await fetchSanmonStatus(cfg, 'stu-lite-1', { lite: true, prev });
+    assert.ok(g.ok);
+    if (g.ok) assert.equal(g.status.stamina, 9);
+    assert.deepEqual(reads(), ['sanmon_status_lite', 'sanmon_status']);
+    calls.length = 0; liteStatus = 200;
+    await fetchSanmonStatus(cfg, 'stu-lite-1', { lite: true, prev });
+    assert.deepEqual(reads(), ['sanmon_status']);
+    // stale は 全部の読みの 結果にだけ 付く
+    full = { ...full, stale: true };
+    const s1 = await fetchSanmonStatus(cfg, 'stu-lite-1');
+    assert.ok(s1.ok && s1.status.stale === true);
+  } finally {
+    globalThis.fetch = orig;
+  }
+});
