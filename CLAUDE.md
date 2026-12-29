@@ -47,6 +47,8 @@
 **SANMON の町のスタミナ（2026-11-09〜）**: 単元アプリの正解でたまる分は、その町の「町のスタミナ」（50まで。`SANMON_RULES.townCap`）。がんばりボーナスは「共通スタミナ」（100まで。`SanmonStatus.stamina`）。
 `fetchSanmonStatus` の `towns`（町の key → その町で使える分）、`staminaForTown`・`sanmonTownKeyOf`。ぼうけんは `spendStamina` の reason に「@町の key」を付けると、サーバが 町 → 共通 の順に使う。数え方はサーバの `_sanmon_pools`（SANMON の `supabase-sql/2026-11-09-sanmon-town-stamina.sql`）。
 
+**学習記録の送信は まとめ送り（2026-12-29〜。0.53.0。`sync/batch.ts`）**: `createSyncedStorage`・`createPusher` は **最初の未送信の書きこみから約30秒（±20%）**で1回送る（待ちは のばさない。起動時・名乗りの直後は3秒。`debounceMs`・`wait` を明示したら前の動き）。画面を隠すときは keepalive つきで すぐ送る。「書いた直後に サーバに届いている」前提の処理を作らない：最新の記録が要る読みは `flushPendingSync()` を先に待つ（`fetchSanmonStatus` は中で待つ）。無料枠の CPU を守るため、3秒の送りに戻さない。
+
 ## 学級ポータル共通のルール（learning-app-kit が配る。ここは手で書きかえない）
 
 このリポジトリは、複数のアプリがつながった1つの仕組み（学級ポータル）の一部です。

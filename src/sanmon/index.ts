@@ -23,6 +23,7 @@ import { CATALOGS, type AppCatalog } from '../catalog/index.js';
 import type { ResolveConfig } from '../sync/student.js';
 import { cachedRead, rpcRead, nowMs, type ReadOptions } from '../sync/openCache.js';
 import { noteServerOpened } from './openedTowns.js';
+import { flushPendingSync } from '../sync/batch.js';
 
 export {
   loadOpenedTowns, markOpenedTowns, openedTownsOnDevice, rememberOpenedTowns, noteServerOpened,
@@ -322,8 +323,10 @@ function finishStatus(config: ResolveConfig, studentId: string, status: SanmonSt
 /**
  * スタミナと、町を開ける判定に使う記録を読む。
  * opts.lite（prev つき）はスタミナと町だけを軽く読み、apps は prev のまま返す（バトルの前後など）。
+ * このページに 送る前の記録があれば、先に送る（今の正解が スタミナに入るように。長くても2.5秒）。
  */
 export async function fetchSanmonStatus(config: ResolveConfig, studentId: string, opts: FetchSanmonStatusOptions = {}) {
+  await flushPendingSync();
   const url = config.supabaseUrl ?? '';
   const prev = opts.prev;
   if (opts.lite && prev && !liteMissing.has(url)) {

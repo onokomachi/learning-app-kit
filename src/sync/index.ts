@@ -1,5 +1,7 @@
 export { createSyncedStorage, localAdapter, parseSyncable, toRows } from './storage.js';
 export { getDeviceKey } from './device.js';
+export { flushPendingSync, BATCH_MS } from './batch.js';
+export type { SendOptions } from './batch.js';
 export type { StateStorage } from './state-storage.js';
 export type { SyncConfig, SyncableState, LogLike } from './types.js';
 export { pushSkillState, createPusher } from './push.js';
