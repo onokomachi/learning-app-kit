@@ -7,8 +7,10 @@
  * - 体験中（isTrial）は どれも 通信しない。名乗っていない子は 呼ばない（studentId が無いので）。
  * - いつ送るか（間をあける・閉じるとき・やり直し）は アプリが決める。ここは 1回 送るだけ。
  * - 開け閉め（モード kc_world・kc_book）は 'learning-app-kit/sanmon' の fetchSanmonModes・modeLockMessage。
+ * - 項目の 名前の一覧（itemNames.ts）は 先生の画面だけが 使う。使わない アプリの 本番の ビルドには 入らない。
  */
 import type { ResolveConfig } from '../sync/student.js';
+export { KOKUGO_ITEM_NAMES, kokugoItemName } from './itemNames.js';
 export declare const KOKUGO_APP_ID = "kokugo-craft";
 export declare const KOKUGO_URL = "https://kokugo-craft.vercel.app";
 export interface KokugoUnit {

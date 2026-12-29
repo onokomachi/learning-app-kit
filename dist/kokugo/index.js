@@ -1,4 +1,5 @@
 import { isTrial } from '../sync/trialMode.js';
+export { KOKUGO_ITEM_NAMES, kokugoItemName } from './itemNames.js';
 export const KOKUGO_APP_ID = 'kokugo-craft';
 export const KOKUGO_URL = 'https://kokugo-craft.vercel.app';
 /** 単元の一覧。**アプリの src/core/units.ts と同じ id・名前・学年・順**（単元を足すときは両方） */

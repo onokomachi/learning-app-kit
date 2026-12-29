@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { kokugoSync, kokugoSavePut, kokugoSaveGet, KOKUGO_UNITS, kokugoUnitName, type KokugoDayRow, type KokugoSummary } from './index.js';
+import { kokugoSync, kokugoSavePut, kokugoSaveGet, KOKUGO_UNITS, kokugoUnitName, KOKUGO_ITEM_NAMES, kokugoItemName, type KokugoDayRow, type KokugoSummary } from './index.js';
 import { _resetTrialForTest } from '../sync/trialMode.js';
 
 const config = { supabaseUrl: 'https://x.supabase.co', supabaseKey: 'pk' };
@@ -101,4 +101,30 @@ test('体験中と接続先なしは 通信しない', async () => {
   assert.equal((await kokugoSavePut(config, 's1', { data: {}, savedAt: 1, baseSavedAt: 0, ver: 1 })).ok, false);
   assert.equal((await kokugoSaveGet(config, 's1')).ok, false);
   assert.equal(calls.length, 0);
+});
+
+test('項目の名前：漢字以外の 23単元・366件。ふりがなが 残らない・空が ない・同じ単元に 同じ名前が ない', () => {
+  const units = Object.keys(KOKUGO_ITEM_NAMES);
+  assert.deepEqual(units, KOKUGO_UNITS.map((u) => u.id).filter((id) => !id.startsWith('kanji-')));
+  assert.equal(units.length, 23);
+  let total = 0;
+  for (const unit of units) {
+    const names = Object.values(KOKUGO_ITEM_NAMES[unit]!);
+    total += names.length;
+    for (const name of names) assert.ok(name.trim() && !/[《》｜]/.test(name), `${unit}: 「${name}」`);
+    assert.equal(new Set(names).size, names.length, `${unit} に 同じ名前が ある`);
+  }
+  assert.equal(total, 366);
+});
+
+test('kokugoItemName：一覧の名前・漢字は id から・無いものは id', () => {
+  assert.equal(kokugoItemName('tsunagi', 'junsetsu-easy'), 'まっすぐ（やさしい）');
+  assert.equal(kokugoItemName('kanji-read', 'r-4fe1'), '「信」');
+  assert.equal(kokugoItemName('kanji-write-6', 'w-20b9f'), '「𠮟」');
+  assert.equal(kokugoItemName('kanji-read', 'r-ffffff'), 'r-ffffff');
+  assert.equal(kokugoItemName('tsunagi', 'nashi'), 'nashi');
+  assert.equal(kokugoItemName('nashi', 'nashi'), 'nashi');
+  // 子どもの端末が 送る 文字列なので、Object の 持ちものの 名前でも 落ちない
+  assert.equal(kokugoItemName('constructor', 'name'), 'name');
+  assert.equal(kokugoItemName('tsunagi', 'constructor'), 'constructor');
 });
