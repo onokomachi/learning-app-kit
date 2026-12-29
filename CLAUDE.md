@@ -41,6 +41,9 @@
 <!-- platform:begin（learning-app-kit が配る。手で書きかえない。直すときは kit の platform/CLAUDE.common.md） -->
 **CAT-WARS のモードは8つに分かれた（2026-12-23〜。0.49.0）**：`CATWARS_MODES`（`cw_*`。同時対戦 `cw_versus` だけ書いていなければ閉じる）。平日モードは `_catwars_hours`・番号の停止は `_catwars_student_lock` で、SANMON の `_school_hours`・`_student_lock` と別。全体の鍵 `catwars` が閉じていれば `cw_*` もぜんぶ閉じる。判定・文は `isModeOpen`・`modeLockMessage` を通す（どちらの平日モードを見るかは kit が決める）。
 
+**KOKUGO-CRAFT（国語のゲーム。app_id `kokugo-craft`。2026-12-29〜。0.52.0）**：モードは `KOKUGO_MODES`（`kc_world` せかい・`kc_book` ことばの本。書いていなければ開く。アプリ全体は `apps.default_open=false` で閉じて始まる）。平日モードで閉じるのは `kc_world` だけ（`_kokugo_hours`）・番号の停止は `_kokugo_student_lock`。子ども用の通信と単元の名前は `learning-app-kit/kokugo`（`KOKUGO_UNITS` はアプリの `src/core/units.ts` と同じ。単元を足すときは両方）。記録は `learning_event`・`skill_state` に送らない（`kokugo_sync` で端末の日ごとの合計を置きかえる）。体験の項目は `TRIAL_FEATURE_SETS['kokugo-craft']`（`'kokugo'` は本文のある国語の単元で別）。表・関数は PRISM の `supabase/sql/2026-12-29-kokugo-craft.sql`。
+項目の名前の一覧（`KOKUGO_ITEM_NAMES`・`kokugoItemName`。先生の画面用）の `src/kokugo/itemNames.ts` は手で直さない。アプリの項目を足した・名前を変えたら `npx tsx scripts/gen-kokugo-items.ts > src/kokugo/itemNames.ts`（`../kokugo-craft` を読む）で作り直し、テストの件数もそろえる。
+
 **SANMON の町のスタミナ（2026-11-09〜）**: 単元アプリの正解でたまる分は、その町の「町のスタミナ」（50まで。`SANMON_RULES.townCap`）。がんばりボーナスは「共通スタミナ」（100まで。`SanmonStatus.stamina`）。
 `fetchSanmonStatus` の `towns`（町の key → その町で使える分）、`staminaForTown`・`sanmonTownKeyOf`。ぼうけんは `spendStamina` の reason に「@町の key」を付けると、サーバが 町 → 共通 の順に使う。数え方はサーバの `_sanmon_pools`（SANMON の `supabase-sql/2026-11-09-sanmon-town-stamina.sql`）。
 
