@@ -1,11 +1,3 @@
-/**
- * 自分の記録をサーバから読む。子ども用ハブが「きょうの ふくしゅう」を
- * 単元をまたいで出すために使う。
- *
- * 単元アプリはこれを使わない。アプリ側の正本はあくまで端末の localStorage で、
- * サーバから引き戻すと「どちらが正しいか」の問題が生まれるため。
- * ハブは自分の記録を持っていないので、読む側に回る。
- */
 import type { ResolveConfig } from './student.js';
 export interface MySkillRow {
     app_id: string;
