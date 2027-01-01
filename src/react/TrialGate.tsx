@@ -1,7 +1,7 @@
 /**
  * 体験版の画面部品（2026-11-07）。
  *
- * - TrialBanner：体験中のタブに、画面のすみに小さく「たいけんばん」と「おわる」を出す（JoinGate が出す）
+ * - TrialBanner：体験中のタブに、画面の左下に小さな札「たいけんばん」を出す。押すと 説明と「おわる」（JoinGate が出す）
  * - TrialNotListed：PRISM で「体験に出さない」にしたアプリを体験で開いたときの画面（JoinGate が出す）
  * - TrialLock / useTrialLocked：体験で閉じた項目の画面の代わりに出す（各アプリが画面の切りかえのところで使う）
  *
@@ -79,22 +79,42 @@ export function TrialLock({ onBack, label }: { onBack: () => void; label?: strin
   );
 }
 
-/** 体験中のタブのしるし。「おわる」で ふつうにもどる */
+/** 体験中の記録の あつかい（画面に出す文。JoinGate の設定の行も同じ文を使う） */
+export const TRIAL_RECORD_NOTE = 'きろくは この たんまつに のこるよ。たいけんの あいだは 先生に おくらないよ。';
+
+/**
+ * 体験中のタブのしるし（2027-01-01〜）。ふだんは左下の小さな札「たいけんばん」だけ。押すと 記録のあつかいと「おわる」を出す。
+ * - 前は 幅316pxの帯で「きろくは のこらないよ」と出していたが、記録は端末に残るので誤りだった。下のボタンにも重なっていた。
+ * - 札の見た目は小さく、押せる広さは 44px を守る（外の button が 44px・中の span が見た目）。
+ */
 export function TrialBanner() {
+  const [open, setOpen] = useState(false);
   return (
     <div className="lak-trial-banner" data-lak="trial-banner" style={{
-      // 中央よりに置く（left:50% + transform だと、狭い画面で幅が半分に縮んで文が折れるため、左右をあけて中央ぞろえ）
-      position: 'fixed', left: 8, right: 8, margin: '0 auto', width: 'fit-content', maxWidth: 'calc(100vw - 16px)', boxSizing: 'border-box',
-      bottom: 10, zIndex: 9990,
-      display: 'flex', alignItems: 'center', gap: 8, padding: '3px 4px 3px 14px', borderRadius: 999,
-      background: 'rgba(255,251,235,0.96)', border: '1px solid #fcd34d', boxShadow: '0 4px 12px -6px rgba(8,12,20,0.35)',
-      fontFamily: FONT, fontSize: 12, fontWeight: 800, color: '#92400e', pointerEvents: 'auto',
+      position: 'fixed', left: 'calc(4px + env(safe-area-inset-left, 0px))', bottom: 'env(safe-area-inset-bottom, 0px)', zIndex: 9990,
+      width: 'fit-content', maxWidth: 'calc(100vw - 8px)', boxSizing: 'border-box', fontFamily: FONT, color: '#92400e',
+      pointerEvents: 'none', // 札と説明のほかは、下の画面を押せるままにする
     }}>
-      <span>たいけんばん（きろくは のこらないよ）</span>
-      <button type="button" onClick={endTrial} style={{
-        border: 0, borderRadius: 999, background: '#f59e0b', color: '#fff', fontWeight: 900, fontSize: 12, padding: '4px 14px', cursor: 'pointer',
-        minWidth: 44, minHeight: 44, whiteSpace: 'nowrap', flexShrink: 0,
-      }}>おわる</button>
+      {open && (
+        <div id="lak-trial-note" data-lak="trial-note" style={{
+          width: 264, maxWidth: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 14, pointerEvents: 'auto',
+          background: '#fffbeb', border: '1px solid #fcd34d', boxShadow: '0 8px 24px -8px rgba(8,12,20,0.45)',
+        }}>
+          <p style={{ margin: '0 0 10px', fontSize: 13, lineHeight: 1.6, fontWeight: 800 }}>{TRIAL_RECORD_NOTE}</p>
+          <button type="button" onClick={endTrial} style={{
+            border: 0, borderRadius: 999, background: '#92400e', color: '#fff', fontFamily: FONT, fontWeight: 900, fontSize: 13, padding: '4px 16px', cursor: 'pointer',
+            minHeight: 44, whiteSpace: 'nowrap',
+          }}>たいけんを おわる</button>
+        </div>
+      )}
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="lak-trial-note" style={{
+        display: 'flex', alignItems: 'center', minWidth: 44, minHeight: 44, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', pointerEvents: 'auto',
+        fontFamily: FONT, color: 'inherit',
+      }}>
+        <span style={{
+          padding: '3px 10px', borderRadius: 999, background: 'rgba(255,251,235,0.94)', border: '1px solid #fcd34d', fontSize: 12, lineHeight: 1.4, fontWeight: 800, whiteSpace: 'nowrap',
+        }}>たいけんばん {open ? '▾' : '▴'}</span>
+      </button>
     </div>
   );
 }

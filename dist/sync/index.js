@@ -12,7 +12,7 @@ export { fetchMyProgress, dueFromRows, fetchMyActivity, streakDays, totalsBetwee
 export { loadDueSkills, peekDueSkills, isForgetting, dueByApp, dueForApps, dueRetryDelayMs, DUE_FRESH_MS, } from './dueCache.js';
 export { loadClassWeekGoal, peekClassWeekGoal, goalFromCounts, CLASS_WEEK_GOAL_PER_MEMBER, } from './classGoal.js';
 export { isSchoolTime, currentPlayMode, needsPlayModeAsk, setPlayMode, forceSolo, pairChecker, subscribePlayMode, PLAY_MODE_WINDOW_MS, } from './playMode.js';
-export { isTrial, endTrial, hashHasTrial, trialBlockedByStudent } from './trialMode.js';
+export { isTrial, endTrial, hashHasTrial, trialBlockedByStudent, trialScopedKey } from './trialMode.js';
 export { getPortalConfig, loadPortalConfig, subscribePortalConfig, isPortalConfigUnavailable, trialAllows, trialHit, fetchTrialApps, buildTrialUrl, SOL_TRIAL_URL, } from './portalConfig.js';
 export { TRIAL_FEATURE_SETS, trialFamilyOf, mathTrialKey } from './trialFeatures.js';
 //# sourceMappingURL=index.js.map

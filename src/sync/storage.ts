@@ -22,7 +22,7 @@ import type { SyncConfig, SyncableState } from './types.js';
 import { getDeviceKey } from './device.js';
 import { getStudent, subscribeStudent } from './student.js';
 import { flushEvents, clearSentMark } from './events.js';
-import { isTrial } from './trialMode.js';
+import { isTrial, trialScopedKey } from './trialMode.js';
 import { effectivePerfectStreak } from '../review/scheduler.js';
 import { unsentRows, clearSkillSentMark } from './skillSent.js';
 import { createBatcher, syncFetch, SOON_MS, type SendOptions } from './batch.js';
@@ -52,6 +52,13 @@ export const localAdapter: StateStorage = {
       /* noop */
     }
   },
+};
+
+/** 体験中だけ 別の場所に しまう（trialScopedKey）。ふだんは localAdapter と同じ */
+const trialAdapter: StateStorage = {
+  getItem: (name) => localAdapter.getItem(trialScopedKey(name)),
+  setItem: (name, value) => localAdapter.setItem(trialScopedKey(name), value),
+  removeItem: (name) => localAdapter.removeItem(trialScopedKey(name)),
 };
 
 /** persist が保存している文字列から、同期対象の部分だけ取り出す。壊れていたら null。 */
@@ -133,8 +140,6 @@ export function createSyncedStorage(config: SyncConfig): StateStorage {
     if (!state) return;
     // 出来事（1問ごとの記録）は到達状況とは別に送る。片方が失敗しても、もう片方は届く。
     const events = flushEvents({ appId, supabaseUrl, supabaseKey }, state.logs, opts);
-    // 体験中は送らない（出来事は flushEvents の中で「送ったこと」にする）
-    if (isTrial()) { await events; return; }
     await Promise.allSettled([events, sendState(state, opts)]);
   };
   const batcher = createBatcher(flush);
@@ -171,7 +176,7 @@ export function createSyncedStorage(config: SyncConfig): StateStorage {
   });
 
   return {
-    removeItem: localAdapter.removeItem,
+    removeItem: trialAdapter.removeItem,
 
     /**
      * 読み出しは端末から。そのついでに、起動時の1回だけ、
@@ -182,7 +187,9 @@ export function createSyncedStorage(config: SyncConfig): StateStorage {
      * 前に送れた中身と同じ行は送らない（skillSent.ts）ので、変わった行だけが送られ、端末の中身がサーバに追いつく。
      */
     getItem: (name) => {
-      const value = localAdapter.getItem(name);
+      const value = trialAdapter.getItem(name);
+      // 体験中は 送る予定を 入れない（中身は別の場所。「どこまで送れたか」の印にも さわらない）
+      if (isTrial()) return value;
       if (!sentOnStartup) {
         sentOnStartup = true;
         if (typeof value === 'string' && value) schedule(value, SOON_MS);
@@ -191,8 +198,8 @@ export function createSyncedStorage(config: SyncConfig): StateStorage {
     },
 
     setItem: (name, value) => {
-      localAdapter.setItem(name, value);   // 先に端末へ確実に書く
-      schedule(value);
+      trialAdapter.setItem(name, value);   // 先に端末へ確実に書く
+      if (!isTrial()) schedule(value);
     },
   };
 }
