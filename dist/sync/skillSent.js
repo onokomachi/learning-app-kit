@@ -12,7 +12,8 @@
  * - localStorage が使えない端末では何も覚えない（毎回ぜんぶ送る＝今までどおり）。
  * サーバの形・引数は変えない（送る行がへるだけ）。
  */
-const cacheKey = (appId) => `lak_ss_sent_${appId}`;
+import { pageOwner, slotKey } from './owner.js';
+const cacheKey = (appId) => slotKey(`lak_ss_sent_${appId}`, pageOwner().slot);
 /** 文字列の 53bit ハッシュ（cyrb53）。行の中身がかわったかを見分けるだけなので暗号用ではない */
 function hash53(str) {
     let h1 = 0xdeadbeef, h2 = 0x41c6ce57;

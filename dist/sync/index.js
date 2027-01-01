@@ -1,5 +1,6 @@
 export { createSyncedStorage, localAdapter, parseSyncable, toRows } from './storage.js';
 export { getDeviceKey } from './device.js';
+export { studentStorage, pageKey, pageOwner, currentStudentSlot } from './owner.js';
 export { flushPendingSync, BATCH_MS } from './batch.js';
 export { pushSkillState, createPusher } from './push.js';
 export { getStudent, clearStudent, resolveStudent, verifyUnlock, verifyDemoCode, DEMO_JOIN, subscribeStudent, getJoinChoice, chooseAnonymous, claimDevice, } from './student.js';

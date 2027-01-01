@@ -44,6 +44,11 @@ export interface SyncableState {
 export interface SyncConfig {
     /** カタログの app_id と一致させる。例: 'suihei' */
     appId: string;
+    /**
+     * アプリが 自分で 子どもごとに 保存の場所を 分けているとき true（SANMON・CAT-WARS）。
+     * 保存の名前を 変えない（送り先・端末の番号は いつも 子どもごと。owner.ts）。ふつうは省く
+     */
+    keysByApp?: boolean;
     /** Supabase の URL。未設定なら同期は行わない（＝今までどおり端末内だけで動く） */
     supabaseUrl?: string;
     /** Supabase の publishable key（公開して良いキー。secret key は絶対に置かない） */

@@ -1,1 +1,1 @@
-{"version":3,"file":"device.d.ts","sourceRoot":"","sources":["../../src/sync/device.ts"],"names":[],"mappings":"AAuBA,2DAA2D;AAC3D,wBAAgB,YAAY,IAAI,MAAM,CAWrC"}
+{"version":3,"file":"device.d.ts","sourceRoot":"","sources":["../../src/sync/device.ts"],"names":[],"mappings":"AAuBA,2DAA2D;AAC3D,wBAAgB,YAAY,IAAI,MAAM,CAA8B;AAEpE,sCAAsC;AACtC,eAAO,MAAM,aAAa,GAAI,MAAM,MAAM,KAAG,MAA4B,CAAC;AAE1E,4BAA4B;AAC5B,wBAAgB,YAAY,CAAC,IAAI,EAAE,MAAM,GAAG,MAAM,CAWjD"}

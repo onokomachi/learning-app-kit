@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { _resetOwnerForTest } from './owner.js';
 import assert from 'node:assert/strict';
 import {
   getStudent, clearStudent, resolveStudent, getJoinChoice, chooseAnonymous, claimDevice, verifyUnlock, verifyDemoCode,
@@ -7,6 +8,7 @@ import { pushSkillState, createPusher } from './push.js';
 import { createSyncedStorage } from './storage.js';
 
 function stubLS() {
+  _resetOwnerForTest();
   const map = new Map<string, string>();
   (globalThis as any).localStorage = {
     getItem: (k: string) => map.get(k) ?? null,

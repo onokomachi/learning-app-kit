@@ -15,6 +15,7 @@ import { UNIT, SECTIONS, STRUCTURE, WHO_LABEL, CONTRAST } from './unit';
 import { MascotPinto, SpeechBubble } from './Mascot';
 import type { MascotExpression } from './Mascot';
 import { syncToPortal } from './lib/portal';
+import { studentStorage } from 'learning-app-kit/sync';
 import { noteCorrect, noteWrong, flushAbandoned, getHistory } from './lib/history';
 import { forceSolo } from 'learning-app-kit/sync';
 import { TrialLock, useTrialAllows } from 'learning-app-kit/react';
@@ -81,7 +82,7 @@ function shuffle<T>(arr: T[]): T[] {
 // 記述は自分で見くらべる形なので、テストには入れない。
 function buildTestQueue(): Question[] {
   let last: number[] = [];
-  try { last = JSON.parse(localStorage.getItem(LAST_TEST_KEY) ?? '[]'); } catch { /* noop */ }
+  try { last = JSON.parse(studentStorage.getItem(LAST_TEST_KEY) ?? '[]'); } catch { /* noop */ }
   const pool = questions.filter(q => q.type !== 'free');
   const fresh = shuffle(pool.filter(q => !last.includes(q.id)));
   const shuffled = [...fresh, ...shuffle(pool.filter(q => last.includes(q.id)))];
@@ -98,7 +99,7 @@ function buildTestQueue(): Question[] {
     rest.sort((a, b) => count(a.skill) - count(b.skill) || isLast(a) - isLast(b));
     picked.push(rest[0]!);
   }
-  try { localStorage.setItem(LAST_TEST_KEY, JSON.stringify(picked.map(q => q.id))); } catch { /* noop */ }
+  try { studentStorage.setItem(LAST_TEST_KEY, JSON.stringify(picked.map(q => q.id))); } catch { /* noop */ }
   return picked.sort((a, b) => a.pageId - b.pageId || bySkill(a, b));
 }
 
@@ -235,24 +236,24 @@ export default function App() {
 
   // ── localStorage init ────────────────────────────────────────────────────────
   useEffect(() => {
-    const savedSolved = localStorage.getItem('solvedQuestions');
+    const savedSolved = studentStorage.getItem('solvedQuestions');
     if (savedSolved) setSolvedQuestions(JSON.parse(savedSolved));
 
     try {
-      setGritQuestions(JSON.parse(localStorage.getItem('gritQuestions') ?? '[]'));
-      setTriedQuestions(JSON.parse(localStorage.getItem('triedQuestions') ?? '[]'));
+      setGritQuestions(JSON.parse(studentStorage.getItem('gritQuestions') ?? '[]'));
+      setTriedQuestions(JSON.parse(studentStorage.getItem('triedQuestions') ?? '[]'));
     } catch { /* noop */ }
-    const savedClearCount = localStorage.getItem('clearCount');
+    const savedClearCount = studentStorage.getItem('clearCount');
     if (savedClearCount) setClearCount(JSON.parse(savedClearCount));
 
-    const savedCycle = localStorage.getItem('cycleCount');
+    const savedCycle = studentStorage.getItem('cycleCount');
     if (savedCycle) setCycleCount(parseInt(savedCycle, 10));
 
-    const savedWrong = localStorage.getItem('wrongLog');
+    const savedWrong = studentStorage.getItem('wrongLog');
     if (savedWrong) setWrongLog(JSON.parse(savedWrong));
 
-    const savedStreak = localStorage.getItem('streak');
-    const savedLastDay = localStorage.getItem('lastLearnDay');
+    const savedStreak = studentStorage.getItem('streak');
+    const savedLastDay = studentStorage.getItem('lastLearnDay');
     const today = todayStr();
     const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
 
@@ -261,35 +262,35 @@ export default function App() {
     } else if (savedLastDay === yesterday) {
       const newStreak = (savedStreak ? parseInt(savedStreak) : 0) + 1;
       setStreak(newStreak);
-      localStorage.setItem('streak', String(newStreak));
-      localStorage.setItem('lastLearnDay', today);
+      studentStorage.setItem('streak', String(newStreak));
+      studentStorage.setItem('lastLearnDay', today);
     } else {
       setStreak(1);
-      localStorage.setItem('streak', '1');
-      localStorage.setItem('lastLearnDay', today);
+      studentStorage.setItem('streak', '1');
+      studentStorage.setItem('lastLearnDay', today);
     }
   }, []);
 
   // ── Persist solved questions ─────────────────────────────────────────────────
   useEffect(() => {
-    localStorage.setItem('solvedQuestions', JSON.stringify(solvedQuestions));
+    studentStorage.setItem('solvedQuestions', JSON.stringify(solvedQuestions));
   }, [solvedQuestions]);
   useEffect(() => {
-    localStorage.setItem('gritQuestions', JSON.stringify(gritQuestions));
-    localStorage.setItem('triedQuestions', JSON.stringify(triedQuestions));
+    studentStorage.setItem('gritQuestions', JSON.stringify(gritQuestions));
+    studentStorage.setItem('triedQuestions', JSON.stringify(triedQuestions));
   }, [gritQuestions, triedQuestions]);
 
   // ── Persist clearCount & cycleCount ──────────────────────────────────────────
   useEffect(() => {
-    localStorage.setItem('clearCount', JSON.stringify(clearCount));
+    studentStorage.setItem('clearCount', JSON.stringify(clearCount));
   }, [clearCount]);
   useEffect(() => {
-    localStorage.setItem('cycleCount', String(cycleCount));
+    studentStorage.setItem('cycleCount', String(cycleCount));
   }, [cycleCount]);
 
   // ── Persist wrong log ────────────────────────────────────────────────────────
   useEffect(() => {
-    localStorage.setItem('wrongLog', JSON.stringify(wrongLog));
+    studentStorage.setItem('wrongLog', JSON.stringify(wrongLog));
   }, [wrongLog]);
 
   // ── 学級ポータルへ送る ───────────────────────────────────────────────────────

@@ -4,8 +4,10 @@ import { unsentRows, rowHash, clearSkillSentMark } from './skillSent.js';
 import { pushSkillState } from './push.js';
 import { createSyncedStorage } from './storage.js';
 import { clearStudent } from './student.js';
+import { _resetOwnerForTest } from './owner.js';
 
 function installLocalStorage() {
+  _resetOwnerForTest();
   const map = new Map<string, string>();
   (globalThis as any).localStorage = {
     getItem: (k: string) => map.get(k) ?? null,
@@ -128,10 +130,11 @@ test('pushSkillState: 名乗りが変わったら ぜんぶ送りなおす', asy
   assert.equal(bodies.length, 2);
   assert.equal(bodies[1].p_rows.length, 2);
   assert.equal(bodies[1].p_student_id, 's1');
-  named('s2');
-  await pushSkillState(CFG, rows);              // 別の子 → ぜんぶ
+  named('s2'); _resetOwnerForTest();
+  await pushSkillState(CFG, rows);              // 別の子（画面を読みなおしたあと）→ ぜんぶ
   assert.equal(bodies.length, 3);
   assert.equal(bodies[2].p_student_id, 's2');
+  assert.notEqual(bodies[2].p_device_key, bodies[1].p_device_key, '端末の番号も 子どもごと');
 });
 
 test('createSyncedStorage: 同じ中身は2回目から送らない・名乗りが変わったら ぜんぶ送る', async () => {
@@ -155,7 +158,7 @@ test('createSyncedStorage: 同じ中身は2回目から送らない・名乗り�
   assert.equal(bodies.length, 2);
   assert.deepEqual(bodies[1].p_rows.map((r: any) => r.skill_id), ['b'], '変わった行だけ');
   // 名乗りが変わる（けす→ 別の子）：サブスクライバが覚えを消し、新しい名乗りでぜんぶ送る
-  clearStudent(); named('s2'); await wait();
+  clearStudent(); named('s2'); await wait(); _resetOwnerForTest();   // 画面を読みなおした
   s.setItem('k', state(2)); await wait();
   assert.equal(bodies.length, 3);
   assert.equal(bodies[2].p_rows.length, 2, '名乗りが変わったら ぜんぶ');

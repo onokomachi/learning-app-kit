@@ -1,5 +1,4 @@
-import { getDeviceKey } from './device.js';
-import { getStudent } from './student.js';
+import { pageOwner, slotKey } from './owner.js';
 import { pairChecker } from './playMode.js';
 import { isTrial } from './trialMode.js';
 import { syncFetch } from './batch.js';
@@ -27,7 +26,7 @@ export function cleanMissAnswer(v) {
 }
 /** サーバ側の受け入れ上限と合わせる */
 const MAX_EVENTS = 500;
-const markKey = (appId) => `lak_sent_ts_${appId}`;
+const markKey = (appId) => slotKey(`lak_sent_ts_${appId}`, pageOwner().slot);
 /**
  * どこまで送れたか（端末の時刻・ミリ秒）。
  * これ以降の出来事だけを送る。読めなければ0＝全部送る、で安全側に倒す。
@@ -111,6 +110,7 @@ export async function pushEvents(config, rows, opts = {}) {
     // 体験中は答えを送らない（回数だけ trialHit で数える）
     if (isTrial())
         return { ok: true, pushed: 0 };
+    const owner = pageOwner();
     try {
         const res = await syncFetch(`${supabaseUrl}/rest/v1/rpc/sync_events`, {
             method: 'POST',
@@ -120,9 +120,9 @@ export async function pushEvents(config, rows, opts = {}) {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-                p_device_key: getDeviceKey(),
+                p_device_key: owner.deviceKey,
                 p_app_id: appId,
-                p_student_id: getStudent()?.studentId ?? null,
+                p_student_id: owner.studentId,
                 p_events: rows,
             }),
         }, opts);
@@ -147,10 +147,10 @@ export async function flushEvents(config, logs, opts = {}) {
         setSentMark(config.appId, rows[rows.length - 1].ts);
         return { ok: true, pushed: 0 };
     }
-    const studentId = getStudent()?.studentId ?? null;
+    const studentId = pageOwner().studentId;
     const r = await pushEvents(config, rows, opts);
     // 送っている間に 名乗りが変わったら 進めない（「ぜんぶ送りなおす」が 抜け落ちる）。先に終わった 新しい送信の印も 戻さない
-    if (r.ok && (getStudent()?.studentId ?? null) === studentId) {
+    if (r.ok && pageOwner().studentId === studentId) {
         setSentMark(config.appId, Math.max(getSentMark(config.appId), rows[rows.length - 1].ts));
     }
     return r;

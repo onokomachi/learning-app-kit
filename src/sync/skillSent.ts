@@ -13,6 +13,8 @@
  * サーバの形・引数は変えない（送る行がへるだけ）。
  */
 
+import { pageOwner, slotKey } from './owner.js';
+
 /** 覚えに使う行の形（push.ts の PushRow・storage.ts の toRows の どちらでも合う） */
 export interface SentRow {
   skill_id: string;
@@ -26,7 +28,7 @@ export interface SentRow {
 
 interface SentCache { s: string; h: Record<string, string> }
 
-const cacheKey = (appId: string) => `lak_ss_sent_${appId}`;
+const cacheKey = (appId: string) => slotKey(`lak_ss_sent_${appId}`, pageOwner().slot);
 
 /** 文字列の 53bit ハッシュ（cyrb53）。行の中身がかわったかを見分けるだけなので暗号用ではない */
 function hash53(str: string): string {

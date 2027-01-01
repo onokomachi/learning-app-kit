@@ -21,13 +21,17 @@ function randomKey() {
     return `d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 /** この端末の匿名ID。無ければ作って保存する。localStorage が使えない環境では毎回新規になる。 */
-export function getDeviceKey() {
+export function getDeviceKey() { return newDeviceKey(KEY); }
+/** 2人目からの子の 端末の番号を しまう名前（owner.ts） */
+export const deviceKeyName = (slot) => `${KEY}__u${slot}`;
+/** その名前に しまってある番号。無ければ作る */
+export function newDeviceKey(name) {
     try {
-        const existing = localStorage.getItem(KEY);
+        const existing = localStorage.getItem(name);
         if (existing)
             return existing;
         const key = randomKey();
-        localStorage.setItem(KEY, key);
+        localStorage.setItem(name, key);
         return key;
     }
     catch {
