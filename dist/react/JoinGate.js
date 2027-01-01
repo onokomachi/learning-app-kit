@@ -19,7 +19,7 @@ import { resolveStudent, claimDevice, chooseAnonymous, getStudent, getJoinChoice
 import { PlayModeGate } from './PlayModeGate.js';
 import { AppAccessGate } from './AppAccessGate.js';
 import { isTrial, loadPortalConfig, trialHit } from '../sync/index.js';
-import { usePortalConfig, usePortalConfigUnavailable, TrialBanner, TrialNotListed } from './TrialGate.js';
+import { usePortalConfig, usePortalConfigUnavailable, TrialBanner, TrialNotListed, TRIAL_RECORD_NOTE } from './TrialGate.js';
 import { joinGateView } from './joinGateView.js';
 const S = {
     scrim: {
@@ -236,7 +236,7 @@ export function JoinSettingsRow({ config, onDemo }) {
         return null;
     // 体験中は名乗れない（このタブの記録は どこにも送らない）
     if (isTrial()) {
-        return (_jsx("p", { style: { margin: 0, fontSize: 12, color: '#92400e', fontFamily: 'system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif' }, children: "\u3044\u307E\u306F \u305F\u3044\u3051\u3093\u3070\u3093\u3002\u304D\u308D\u304F\u306F \u306E\u3053\u3089\u306A\u3044\u3088\u3002" }));
+        return (_jsxs("p", { style: { margin: 0, fontSize: 12, color: '#92400e', fontFamily: 'system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif' }, children: ["\u3044\u307E\u306F \u305F\u3044\u3051\u3093\u3070\u3093\u3002", TRIAL_RECORD_NOTE] }));
     }
     return (_jsxs("div", { style: {
             fontFamily: 'system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif',

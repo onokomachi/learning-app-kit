@@ -21,7 +21,7 @@ import {
 import { PlayModeGate } from './PlayModeGate.js';
 import { AppAccessGate } from './AppAccessGate.js';
 import { isTrial, loadPortalConfig, trialHit } from '../sync/index.js';
-import { usePortalConfig, usePortalConfigUnavailable, TrialBanner, TrialNotListed } from './TrialGate.js';
+import { usePortalConfig, usePortalConfigUnavailable, TrialBanner, TrialNotListed, TRIAL_RECORD_NOTE } from './TrialGate.js';
 import { joinGateView } from './joinGateView.js';
 
 const S = {
@@ -409,7 +409,7 @@ export function JoinSettingsRow({ config, onDemo }: { config: ResolveConfig; onD
   if (isTrial()) {
     return (
       <p style={{ margin: 0, fontSize: 12, color: '#92400e', fontFamily: 'system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif' }}>
-        いまは たいけんばん。きろくは のこらないよ。
+        いまは たいけんばん。{TRIAL_RECORD_NOTE}
       </p>
     );
   }
