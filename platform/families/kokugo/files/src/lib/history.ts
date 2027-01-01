@@ -14,6 +14,7 @@
  * 記録は直近200件で打ち切る。1件あたり約120バイトなので、
  * 上限まで溜まっても25KB程度（ブラウザの上限5MBの0.5%）。
  */
+import { studentStorage } from 'learning-app-kit/sync';
 import { UNIT } from '../unit';
 
 const KEY = `${UNIT.appId}_history_v1`;
@@ -32,7 +33,7 @@ export interface HistoryEntry {
 
 function read(): HistoryEntry[] {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = studentStorage.getItem(KEY);
     return raw ? (JSON.parse(raw) as HistoryEntry[]) : [];
   } catch {
     return [];
@@ -41,7 +42,7 @@ function read(): HistoryEntry[] {
 
 function write(list: HistoryEntry[]): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(list.slice(0, LIMIT)));
+    studentStorage.setItem(KEY, JSON.stringify(list.slice(0, LIMIT)));
   } catch {
     /* 容量超過などで保存できなくても学習は続けられる */
   }

@@ -22,12 +22,18 @@ function randomKey(): string {
 }
 
 /** この端末の匿名ID。無ければ作って保存する。localStorage が使えない環境では毎回新規になる。 */
-export function getDeviceKey(): string {
+export function getDeviceKey(): string { return newDeviceKey(KEY); }
+
+/** 2人目からの子の 端末の番号を しまう名前（owner.ts） */
+export const deviceKeyName = (slot: string): string => `${KEY}__u${slot}`;
+
+/** その名前に しまってある番号。無ければ作る */
+export function newDeviceKey(name: string): string {
   try {
-    const existing = localStorage.getItem(KEY);
+    const existing = localStorage.getItem(name);
     if (existing) return existing;
     const key = randomKey();
-    localStorage.setItem(KEY, key);
+    localStorage.setItem(name, key);
     return key;
   } catch {
     // プライベートブラウジング等。同期はできないが学習は止めない

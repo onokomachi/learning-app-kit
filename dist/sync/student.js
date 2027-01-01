@@ -10,7 +10,7 @@
  * なりすまし（他人の番号を入れる）は防げないので、評価の根拠に使うときは
  * 先生が名簿と突き合わせること。
  */
-import { getDeviceKey } from './device.js';
+import { pageOwner, ownerChanged, slotOf, slotDeviceKey } from './owner.js';
 import { isTrial } from './trialMode.js';
 import { STUDENT_KEY as KEY } from './storedStudent.js';
 /**
@@ -60,6 +60,8 @@ export function subscribeStudent(cb) {
     return () => { listeners.delete(cb); };
 }
 function notifyStudent(s) {
+    // ほかの子に変わったら 画面を読みなおす（owner.ts）。購読側は いままでどおり すぐ呼ぶ
+    ownerChanged();
     // 購読側が投げても他の購読者と学習そのものを巻き添えにしない
     for (const cb of [...listeners]) {
         try {
@@ -87,6 +89,7 @@ export function getStudent() {
     }
 }
 export function clearStudent() {
+    pageOwner(); // 消す前に「このページは だれのものか」を決めておく
     try {
         localStorage.removeItem(KEY);
     }
@@ -134,6 +137,7 @@ export async function resolveStudent(config, joinCode, number) {
         }
         const studentId = String(await res.json());
         const student = { studentId, joinCode: code, number };
+        pageOwner(); // 変える前に「このページは だれのものか」を決めておく
         try {
             localStorage.setItem(KEY, JSON.stringify(student));
         }
@@ -223,7 +227,7 @@ export async function claimDevice(config, studentId) {
                 Authorization: `Bearer ${supabaseKey}`,
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ p_device_key: getDeviceKey(), p_student_id: id }),
+            body: JSON.stringify({ p_device_key: slotDeviceKey(slotOf(id)), p_student_id: id }),
         });
         if (!res.ok)
             return none;
@@ -239,4 +243,6 @@ export async function claimDevice(config, studentId) {
         return none;
     }
 }
+/** テスト用：画面を開きなおした（前の画面の購読が なくなった）ことにする */
+export function _resetStudentListenersForTest() { listeners.clear(); }
 //# sourceMappingURL=student.js.map

@@ -93,5 +93,7 @@ export interface ClaimResult {
  * 失敗しても学習は止めない。次に名乗り直したときにまた拾える。
  */
 export declare function claimDevice(config: ResolveConfig, studentId?: string): Promise<ClaimResult>;
+/** テスト用：画面を開きなおした（前の画面の購読が なくなった）ことにする */
+export declare function _resetStudentListenersForTest(): void;
 export {};
 //# sourceMappingURL=student.d.ts.map

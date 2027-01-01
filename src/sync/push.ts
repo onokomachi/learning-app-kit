@@ -8,7 +8,7 @@
  * 送信に失敗しても投げない。学習を止めないことを、届くことより優先する。
  */
 import type { SyncConfig } from './types.js';
-import { getDeviceKey } from './device.js';
+import { pageOwner, markPageHoldsData } from './owner.js';
 import { getStudent, subscribeStudent } from './student.js';
 import { isTrial } from './trialMode.js';
 import { effectivePerfectStreak } from '../review/scheduler.js';
@@ -52,7 +52,7 @@ export async function pushSkillState(config: PushConfig, rows: PushRow[], opts: 
   if (isTrial()) return { ok: true, pushed: 0 };
 
   // 前に送れた中身と同じ行は送らない（skillSent.ts）。送れたときだけ覚える
-  const studentId = getStudent()?.studentId ?? null;
+  const { studentId, deviceKey } = pageOwner();
   const unsent = unsentRows(appId, studentId, valid);
   if (unsent.rows.length === 0) return { ok: true, pushed: 0 };
 
@@ -65,7 +65,7 @@ export async function pushSkillState(config: PushConfig, rows: PushRow[], opts: 
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        p_device_key: getDeviceKey(),
+        p_device_key: deviceKey,
         p_app_id: appId,
         // 学級コードを入れていなければ null。サーバ側は端末単位で記録する
         p_student_id: studentId,
@@ -109,12 +109,15 @@ export function createPusher(config: PushConfig, wait?: number) {
    * ハブから来た子の名乗りはネット越しに解決するので、起動直後の送信には間に合わない。
    */
   subscribeStudent((s) => {
+    // ほかの子に変わった：ここにあるのは 前の子の記録なので 送りなおさない（予定の分は 前の子の名前で送られる。画面は読みなおす）
+    if (pageOwner().studentId !== (s?.studentId ?? null)) return;
     // 名乗りが変わったら、前に送れた覚えは使わない（新しい名乗りには まだ届いていない）。ぜんぶ送りなおす
     clearSkillSentMark(config.appId);
     if (s && latest.length > 0) schedule(SOON_MS);
   });
 
   return (rows: PushRow[], onDone?: (r: PushResult) => void) => {
+    markPageHoldsData();
     latest = rows;
     lastOnDone = onDone;
     schedule();

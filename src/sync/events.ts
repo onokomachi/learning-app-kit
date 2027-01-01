@@ -13,8 +13,7 @@
  * 端末が覚えておき、失敗したら次の機会に送り直せばよい（下の高水位マーク）。
  */
 import type { LogLike } from './types.js';
-import { getDeviceKey } from './device.js';
-import { getStudent } from './student.js';
+import { pageOwner, slotKey } from './owner.js';
 import { pairChecker } from './playMode.js';
 import type { PushConfig, PushResult } from './push.js';
 import { isTrial } from './trialMode.js';
@@ -70,7 +69,7 @@ export function cleanMissAnswer(v: unknown): string | undefined {
 /** サーバ側の受け入れ上限と合わせる */
 const MAX_EVENTS = 500;
 
-const markKey = (appId: string) => `lak_sent_ts_${appId}`;
+const markKey = (appId: string) => slotKey(`lak_sent_ts_${appId}`, pageOwner().slot);
 
 /**
  * どこまで送れたか（端末の時刻・ミリ秒）。
@@ -151,6 +150,7 @@ export async function pushEvents(config: PushConfig, rows: EventRow[], opts: Sen
   // 体験中は答えを送らない（回数だけ trialHit で数える）
   if (isTrial()) return { ok: true, pushed: 0 };
 
+  const owner = pageOwner();
   try {
     const res = await syncFetch(`${supabaseUrl}/rest/v1/rpc/sync_events`, {
       method: 'POST',
@@ -160,9 +160,9 @@ export async function pushEvents(config: PushConfig, rows: EventRow[], opts: Sen
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        p_device_key: getDeviceKey(),
+        p_device_key: owner.deviceKey,
         p_app_id: appId,
-        p_student_id: getStudent()?.studentId ?? null,
+        p_student_id: owner.studentId,
         p_events: rows,
       }),
     }, opts);
@@ -182,10 +182,10 @@ export async function flushEvents(config: PushConfig, logs: readonly LogLike[] |
   if (rows.length === 0) return { ok: true, pushed: 0 };
   // 体験中の記録は「送ったこと」にして進める。あとでこの端末で名乗っても、体験の分はだれかの記録にならない
   if (isTrial()) { setSentMark(config.appId, rows[rows.length - 1]!.ts); return { ok: true, pushed: 0 }; }
-  const studentId = getStudent()?.studentId ?? null;
+  const studentId = pageOwner().studentId;
   const r = await pushEvents(config, rows, opts);
   // 送っている間に 名乗りが変わったら 進めない（「ぜんぶ送りなおす」が 抜け落ちる）。先に終わった 新しい送信の印も 戻さない
-  if (r.ok && (getStudent()?.studentId ?? null) === studentId) {
+  if (r.ok && pageOwner().studentId === studentId) {
     setSentMark(config.appId, Math.max(getSentMark(config.appId), rows[rows.length - 1]!.ts));
   }
   return r;

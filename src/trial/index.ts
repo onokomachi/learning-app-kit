@@ -28,9 +28,9 @@
  * アプリの学習ログ（logs）には入れない——入れると熟達度や連続記録が動き、
  * 学習のきろく画面がテストの答案として表示しようとする。
  */
-import { getDeviceKey } from '../sync/device.js';
 import { getStudent } from '../sync/student.js';
-import { isTrial, trialScopedKey } from '../sync/trialMode.js';
+import { isTrial } from '../sync/trialMode.js';
+import { pageKey, pageOwner } from '../sync/owner.js';
 
 export type TrialMode = '極限' | '無限';
 
@@ -392,8 +392,8 @@ export function nextGain(items: readonly TestItemReq[], cleared: number, floors:
 /* 端末への保存とサーバへの送信                                         */
 /* ------------------------------------------------------------------ */
 
-/** 体験中の分は 別の場所（あとで名乗った子の記録に まざらないように。trialMode.ts の trialScopedKey） */
-const keyOf = (appId: string) => trialScopedKey(`lak_trial_v1_${appId}`);
+/** 子どもごと・体験ごとに 別の場所（ほかの子の記録に まざらないように。sync/owner.ts） */
+const keyOf = (appId: string) => pageKey(`lak_trial_v1_${appId}`);
 const MAX_KEEP = 300;
 
 export function loadTrials(appId: string): TrialRecord[] {
@@ -435,14 +435,15 @@ export async function flushTrials(config: TrialSyncConfig): Promise<number> {
   const all = loadTrials(appId);
   const unsent = all.filter((r) => !r.sent);
   if (unsent.length === 0) return 0;
+  const owner = pageOwner();
   try {
     const res = await fetch(`${supabaseUrl}/rest/v1/rpc/sync_events`, {
       method: 'POST',
       headers: headers(supabaseKey),
       body: JSON.stringify({
-        p_device_key: getDeviceKey(),
+        p_device_key: owner.deviceKey,
         p_app_id: appId,
-        p_student_id: getStudent()?.studentId ?? null,
+        p_student_id: owner.studentId,
         p_events: unsent.map((r) => ({
           event_id: r.eventId,
           skill_id: r.mode === '極限' ? 'trial-kyokugen' : 'trial-mugen',
@@ -490,6 +491,8 @@ export async function syncTrialsFromServer(config: TrialSyncConfig): Promise<Tri
   const student = getStudent();
   const { supabaseUrl, supabaseKey } = config;
   if (!student || !supabaseUrl || !supabaseKey) return local;
+  // ほかの子に変わったばかり（画面の読みなおし待ち）：前の子の場所に 新しい子の記録を 入れない
+  if (pageOwner().studentId !== student.studentId) return local;
   try {
     const res = await fetch(`${supabaseUrl}/rest/v1/rpc/my_trial_results`, {
       method: 'POST',

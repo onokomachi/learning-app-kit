@@ -38,6 +38,9 @@
 
 **SANMON の読みは2種類（2026-12-29〜。0.51.0）**：`fetchSanmonStatus(config, id, { prev, lite: true })` は スタミナと町だけの軽い読み（`sanmon_status_lite`。apps は `prev` のまま。関数が無いサーバ＝404 は そのページで `sanmon_status` に落ちる）。引数なしは今までどおり全部の読み。サーバが古い保存のまま返したとき `status.stale`（サーバは PRISM の `supabase/sql/2026-12-29-sanmon-status-tiers.sql`）。
 
+**1台を何人かで使うとき、記録は子どもごとに分ける（2027-01-01〜。0.55.0。`sync/owner.ts`）**：前は 番号を A→B に変えると A の端末の記録が ぜんぶ B の名前で送りなおされた。いまは 場所（slot）で分ける：いままでの場所＝はじめに名乗った子・2人目からは 名前の後ろに `__u1`…（**端末の番号＝device_key も別**。`skill_state` の鍵に 子が入っていないため）。前からある記録は 動かさない・消さない。
+ページは 開いたときの子のもの（`pageOwner`）。ほかの子に変わったら 前の子のまま送りきって 画面を読みなおす。名乗る前の分は はじめて名乗った子へ（今までどおり）。**アプリは 子どもの記録を localStorage に直接置かない**：zustand は `createSyncedStorage`、ほかは `studentStorage`（国語の読解）。セーブを丸ごと入れかえるゲームは `currentStudentSlot()` で しまい場所を分け、`createSyncedStorage({ keysByApp: true })`。**番号を打ちまちがえて 直したとき、まちがえた番号で解いた分は 新しい番号に うつらない**。
+
 **体験版の札（2027-01-01〜。0.54.0）**：`TrialBanner` は 左下の小さな札「たいけんばん」だけ。押すと 説明（`TRIAL_RECORD_NOTE`）と「たいけんを おわる」。**「きろくは のこらない」と書かない**：体験中も 記録は端末の localStorage に残り、体験のあいだは送らないだけ。**体験中の記録は 別の場所にしまう**（`trialScopedKey`＝名前の後ろに `__taiken`。`createSyncedStorage` と 実力の階段の `keyOf` が使う）：前は 同じ場所に書いていたので、同じ端末で あとから名乗ると 体験の分も その子の記録として送られていた。体験中は 送る予定も「どこまで送れたか」の印も 入れない。端末に記録を持つ部品を kit に足すときは 必ず `trialScopedKey` を通す。アプリが自分で localStorage に書く記録（SANMON・CAT-WARS・ムシカードバトル）は 各アプリが分けている。
 
 <!-- platform:begin（learning-app-kit が配る。手で書きかえない。直すときは kit の platform/CLAUDE.common.md） -->

@@ -8,7 +8,7 @@
  * 送るのは「どの設問を何回やって何回正解したか」だけ。
  * 本文・解答・氏名は一切送らない。端末の匿名IDしか付かない。
  */
-import { createPusher, pushEvents, pairChecker, type PushRow, type EventRow } from 'learning-app-kit/sync';
+import { createPusher, pushEvents, pairChecker, studentStorage, type PushRow, type EventRow } from 'learning-app-kit/sync';
 import { UNIT } from '../unit';
 
 export const APP_ID = UNIT.appId;
@@ -77,10 +77,10 @@ interface HistoryLike {
 /** どこまで送ったか。成功したときだけ進める（失敗したら次に送り直す） */
 const MARK = `${APP_ID}_sent_ts_v1`;
 const getMark = (): number => {
-  try { const v = Number(localStorage.getItem(MARK)); return Number.isFinite(v) && v > 0 ? v : 0; }
+  try { const v = Number(studentStorage.getItem(MARK)); return Number.isFinite(v) && v > 0 ? v : 0; }
   catch { return 0; }
 };
-const setMark = (ts: number) => { try { localStorage.setItem(MARK, String(ts)); } catch { /* noop */ } };
+const setMark = (ts: number) => { try { studentStorage.setItem(MARK, String(ts)); } catch { /* noop */ } };
 
 const config = {
   appId: APP_ID,
