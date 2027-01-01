@@ -88,6 +88,11 @@ test('切りかえた直後（読みなおす前）の書きこみ・まだ送�
   assert.ok(d.events('s1').includes('e-qa2')); assert.match(d.map.get('p')!, /qa2/);
 });
 
+test('まだ記録を持っていないページは、読みなおさずに 新しい子のものになる', async () => {
+  const d = device(); d.open(); await d.join(1); pageOwner(); await d.join(2); await wait(450);
+  assert.equal(d.reloads(), 0); assert.equal(pageOwner().studentId, 's2');
+});
+
 test('createPusher・実力の階段・studentStorage も 子どもごと', async () => {
   const d = device(); d.open(); await d.join(1);
   const push = createPusher(d.cfg, 5); push([{ skill_id: 'q-1', attempts: 1, corrects: 1 }]); await wait();

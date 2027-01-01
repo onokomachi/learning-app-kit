@@ -136,7 +136,13 @@ export function ownerChanged() {
         clearTimeout(reloadTimer);
         reloadTimer = undefined;
     }
-    if (moved && holdsData) {
+    // このページは まだ だれの記録も 持っていない：読みなおさずに 新しい子のものにする
+    if (moved && !holdsData) {
+        page = null;
+        pageOwner();
+        return true;
+    }
+    if (moved) {
         const loc = globalThis.location;
         // 名乗りの受け取り（URL から番号を消す）が終わってから
         if (typeof loc?.reload === 'function')
