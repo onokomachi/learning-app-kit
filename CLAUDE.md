@@ -38,7 +38,7 @@
 
 **SANMON の読みは2種類（2026-12-29〜。0.51.0）**：`fetchSanmonStatus(config, id, { prev, lite: true })` は スタミナと町だけの軽い読み（`sanmon_status_lite`。apps は `prev` のまま。関数が無いサーバ＝404 は そのページで `sanmon_status` に落ちる）。引数なしは今までどおり全部の読み。サーバが古い保存のまま返したとき `status.stale`（サーバは PRISM の `supabase/sql/2026-12-29-sanmon-status-tiers.sql`）。
 
-**体験版の札（2027-01-01〜。0.54.0）**：`TrialBanner` は 左下の小さな札「たいけんばん」だけ。押すと 説明（`TRIAL_RECORD_NOTE`）と「たいけんを おわる」。**「きろくは のこらない」と書かない**：体験中も 記録は端末の localStorage に残り、体験のあいだは送らないだけ。同じ端末で あとから名乗ると `clearSentMark` で印が消え、体験中の分も その子の記録として送られる（`flushEvents` の「体験の分は だれかの記録にならない」は 名乗りまでは守れていない。直すかは先生と決める）。
+**体験版の札（2027-01-01〜。0.54.0）**：`TrialBanner` は 左下の小さな札「たいけんばん」だけ。押すと 説明（`TRIAL_RECORD_NOTE`）と「たいけんを おわる」。**「きろくは のこらない」と書かない**：体験中も 記録は端末の localStorage に残り、体験のあいだは送らないだけ。**体験中の記録は 別の場所にしまう**（`trialScopedKey`＝名前の後ろに `__taiken`。`createSyncedStorage` と 実力の階段の `keyOf` が使う）：前は 同じ場所に書いていたので、同じ端末で あとから名乗ると 体験の分も その子の記録として送られていた。体験中は 送る予定も「どこまで送れたか」の印も 入れない。端末に記録を持つ部品を kit に足すときは 必ず `trialScopedKey` を通す。アプリが自分で localStorage に書く記録（SANMON・CAT-WARS・ムシカードバトル）は 各アプリが分けている。
 
 <!-- platform:begin（learning-app-kit が配る。手で書きかえない。直すときは kit の platform/CLAUDE.common.md） -->
 **CAT-WARS のモードは8つに分かれた（2026-12-23〜。0.49.0）**：`CATWARS_MODES`（`cw_*`。同時対戦 `cw_versus` だけ書いていなければ閉じる）。平日モードは `_catwars_hours`・番号の停止は `_catwars_student_lock` で、SANMON の `_school_hours`・`_student_lock` と別。全体の鍵 `catwars` が閉じていれば `cw_*` もぜんぶ閉じる。判定・文は `isModeOpen`・`modeLockMessage` を通す（どちらの平日モードを見るかは kit が決める）。

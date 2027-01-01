@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isTrial, hashHasTrial, trialBlockedByStudent, _resetTrialForTest } from './trialMode.js';
+import { isTrial, endTrial, hashHasTrial, trialBlockedByStudent, _resetTrialForTest } from './trialMode.js';
 import { _resetOpenCacheForTest } from './openCache.js';
-import { getStudent } from './student.js';
+import { getStudent, resolveStudent, clearStudent } from './student.js';
+import { createSyncedStorage } from './storage.js';
+import { saveTrial, loadTrials, flushTrials } from '../trial/index.js';
 import { flushEvents, getSentMark } from './events.js';
 import { pushSkillState } from './push.js';
 import { trialAllows, _setPortalConfigForTest, buildTrialUrl, loadPortalConfig, getPortalConfig, isPortalConfigUnavailable, fetchTrialApps } from './portalConfig.js';
@@ -236,4 +238,70 @@ test('体験のリンク・種類・算数の画面のキー', () => {
   assert.equal(mathTrialKey('REFLECT'), 'test');
   assert.equal(mathTrialKey('HUB'), null);
   assert.ok(!TRIAL_FEATURE_SETS.sanmon.some((f) => f.key === 'class_duel'), 'クラス対戦は体験では いつも閉じるので一覧に出さない');
+});
+
+/** 体験 → 読みなおして ふつうに開く → 名乗る。体験の分が その子の記録として送られないこと（2027-01-01） */
+test('体験中の記録は別の場所にしまい、あとで名乗っても送らない。体験の前の分は 送る', async () => {
+  const { ls, ss } = stubStorage();
+  const calls: { fn: string; body: any }[] = [];
+  (globalThis as any).fetch = async (u: string, o: any) => {
+    const fn = u.split('/').pop()!;
+    if (fn === 'resolve_student') return new Response('"S1"');
+    calls.push({ fn, body: JSON.parse(o.body) });
+    return new Response('1');
+  };
+  const cfg = { appId: 'taiken-test', supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k', debounceMs: 2 };
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const state = (id: string, ts: number) => JSON.stringify({ state: {
+    logs: [{ id, ts, skillId: id, moduleId: 'm', correct: true }], mastery: { [id]: { attempts: 1, corrects: 1, perfectStreak: 1 } },
+  } });
+  const floor = { mode: '極限', floor: 1, floors: 10, score: 1, soloComplete: false } as any;
+  ls.set('p_v1', state('before', 1000)); // 体験の前に、コードなしで といた分
+
+  stubLocation('#trial');
+  _resetTrialForTest();
+  const inTrial = createSyncedStorage(cfg);
+  assert.equal(inTrial.getItem('p_v1'), null, '体験は まっさらから（ふつうの記録を 見せない・さわらない）');
+  inTrial.setItem('p_v1', state('taiken', 5000));
+  await saveTrial(cfg, floor);
+  await wait(20);
+  assert.equal(calls.length, 0, '体験中は 送らない');
+  assert.equal(getSentMark('taiken-test'), 0, '「どこまで送れたか」の印に さわらない');
+  assert.match(String(inTrial.getItem('p_v1')), /taiken/, '体験の記録は 端末に のこる');
+  assert.equal(loadTrials('taiken-test').length, 1);
+
+  stubLocation('');
+  ss.clear();
+  _resetTrialForTest();
+  const normal = createSyncedStorage(cfg);
+  assert.match(String(normal.getItem('p_v1')), /before/);
+  assert.equal(loadTrials('taiken-test').length, 0, '階段の体験の分も 見えない');
+  const r = await resolveStudent(cfg, 'DEMO', 1);
+  assert.equal(r.ok, true);
+  await flushTrials(cfg);
+  await wait(20);
+  normal.setItem('p_v1', state('before', 1000));
+  await wait(20);
+  const sent = JSON.stringify(calls);
+  assert.match(sent, /before/, '体験の前の分は 送る');
+  assert.doesNotMatch(sent, /taiken"|trial-kyokugen/, '体験の分は 送らない');
+  clearStudent();
+  clearEnv();
+});
+
+test('体験を おわるとき、読みなおすまでは 体験中のまま（閉じるときの書きこみが ふつうの記録に入らない）', () => {
+  const { ls, ss } = stubStorage();
+  stubLocation('#trial');
+  _resetTrialForTest();
+  const st = createSyncedStorage({ appId: 'taiken-end', supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k' });
+  st.setItem('q', '1');
+  let reloaded = 0;
+  (globalThis as any).location.reload = () => { reloaded++; };
+  endTrial();
+  st.setItem('q', '2');
+  assert.equal(reloaded, 1);
+  assert.equal(ls.get('q'), undefined);
+  assert.equal(ls.get('q__taiken'), '2');
+  assert.equal(ss.get('lak_trial_v1'), undefined, '読みなおしたら ふつうにもどる');
+  clearEnv();
 });

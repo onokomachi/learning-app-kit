@@ -45,7 +45,7 @@ export {
   pairChecker, subscribePlayMode, PLAY_MODE_WINDOW_MS,
 } from './playMode.js';
 export type { PlayMode } from './playMode.js';
-export { isTrial, endTrial, hashHasTrial, trialBlockedByStudent } from './trialMode.js';
+export { isTrial, endTrial, hashHasTrial, trialBlockedByStudent, trialScopedKey } from './trialMode.js';
 export {
   getPortalConfig, loadPortalConfig, subscribePortalConfig, isPortalConfigUnavailable, trialAllows, trialHit, fetchTrialApps, buildTrialUrl, SOL_TRIAL_URL,
 } from './portalConfig.js';

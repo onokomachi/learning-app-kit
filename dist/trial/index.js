@@ -30,7 +30,7 @@
  */
 import { getDeviceKey } from '../sync/device.js';
 import { getStudent } from '../sync/student.js';
-import { isTrial } from '../sync/trialMode.js';
+import { isTrial, trialScopedKey } from '../sync/trialMode.js';
 export const QUESTIONS_PER_FLOOR = 2;
 export const MISSES_TO_STOP = 2;
 export const ENDLESS_MISSES = 3;
@@ -265,7 +265,8 @@ export function nextGain(items, cleared, floors) {
 /* ------------------------------------------------------------------ */
 /* 端末への保存とサーバへの送信                                         */
 /* ------------------------------------------------------------------ */
-const keyOf = (appId) => `lak_trial_v1_${appId}`;
+/** 体験中の分は 別の場所（あとで名乗った子の記録に まざらないように。trialMode.ts の trialScopedKey） */
+const keyOf = (appId) => trialScopedKey(`lak_trial_v1_${appId}`);
 const MAX_KEEP = 300;
 export function loadTrials(appId) {
     try {
